@@ -52,10 +52,22 @@ export const DEFAULT_ELEMENTS = [
   "抵抗操作",
   "指・神経刺激",
   "有酸素",
-  "脳トレ"
+  "脳トレ",
+  "ミット",
+  "ヌードル",
+  "水中ダンベル",
+  "定位置トレーニング"
 ];
 
-// Comprehensive list of exercises mapping to the new 11 elements
+// Helper to normalize element names (e.g. for imports)
+export function normalizeElement(element: string): string {
+  if (element === "その場トレーニング" || element === "その場でのトレーニング") {
+    return "定位置トレーニング";
+  }
+  return element;
+}
+
+// Comprehensive list of exercises mapping to the new 15 elements
 export const INITIAL_EXERCISES: Exercise[] = [
   // --- ウォーキング (Walking) ---
   { id: 'w-1', element: 'ウォーキング', category: '基本', name: '前歩き（基本）', points: '背筋を伸ばす・目線は遠く', intensity: 1, description: '基本の姿勢で前へ歩きます。踵から着地し、つま先で蹴り出します。' },
@@ -116,6 +128,20 @@ export const INITIAL_EXERCISES: Exercise[] = [
   { id: 'br-1', element: '脳トレ', category: 'マルチタスク', name: '後出しジャンケン', points: '考えながら', intensity: 2, description: 'インストラクターの手に対して「負ける」手を出しながら歩きます。' },
   { id: 'br-2', element: '脳トレ', category: '計算', name: '計算ウォーク', points: '頭を使う', intensity: 2, description: '簡単な計算（100-3ずつ等）をしながら歩きます。' },
   { id: 'br-3', element: '脳トレ', category: '左右異動作', name: '右手三角・左手四角', points: '混乱を楽しむ', intensity: 2, description: '手で異なる図形を描きながら歩きます。' },
+
+  // --- New Elements ---
+  // 定位置トレーニング
+  { id: 'stat-1', element: '定位置トレーニング', category: '脚', name: 'その場足踏み', points: '腿上げ', intensity: 2, description: '移動せず、その場で高く腿を上げます。' },
+  { id: 'stat-2', element: '定位置トレーニング', category: '体幹', name: '壁つかまりプランク', points: '体一直線', intensity: 3, description: '壁につかまり、体を浮かせて一直線に保ちます。' },
+
+  // ミット
+  { id: 'mitt-1', element: 'ミット', category: '上半身', name: 'ミットプッシュ', points: '水を重く捉える', intensity: 4, description: 'アクアミットを装着し、水を強く押します。' },
+  
+  // ヌードル
+  { id: 'noodle-1', element: 'ヌードル', category: 'バランス', name: 'ヌードル跨ぎ', points: '浮力制御', intensity: 3, description: 'ヌードルに跨り、バランスを取りながら自転車漕ぎをします。' },
+
+  // 水中ダンベル
+  { id: 'dumb-1', element: '水中ダンベル', category: '筋力', name: 'ダンベルアームカール', points: '浮力に抗う', intensity: 4, description: '水中ダンベルを沈めながら、腕の曲げ伸ばしを行います。' }
 ];
 
 export const DEFAULT_SETTINGS: GenerationSettings = {
