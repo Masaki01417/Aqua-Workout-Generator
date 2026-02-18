@@ -30,6 +30,7 @@ export function generateMenu(
 ): { success: boolean; items: GeneratedMenuItem[]; error?: string } {
   
   // 1. Filter candidates
+  // Ensure we STRICTLY filter by selected elements first
   const candidates = exercises.filter(ex => 
     settings.selectedElements.includes(ex.element) &&
     ex.intensity <= settings.maxIntensity &&
@@ -66,8 +67,10 @@ export function generateMenu(
     const usedIds = new Set<string>();
 
     // First pass: satisfy minimums
+    // Only iterate through elements that are actually SELECTED
     for (const [element, minCount] of Object.entries(settings.balanceRequirements)) {
-      if (minCount > 0) {
+      // Logic fix: Only respect minimums if the element is in the selected list
+      if (settings.selectedElements.includes(element) && minCount > 0) {
         const elementCandidates = shuffledCandidates.filter(ex => ex.element === element);
         if (elementCandidates.length < minCount) {
           return { success: false, items: [], error: `要素「${element}」の候補不足です。必要数: ${minCount}, 候補数: ${elementCandidates.length}` };
@@ -86,7 +89,9 @@ export function generateMenu(
        return { success: false, items: [], error: `最低数の合計(${balanceSelection.length})が総種目数(${settings.totalCount})を超えています。` };
     }
 
+    // Remaining candidates are already filtered by selectedElements at the very top (candidates variable)
     const remainingCandidates = shuffledCandidates.filter(ex => !usedIds.has(ex.id));
+    
     if (remainingCandidates.length < remainingNeeded) {
        return { success: false, items: [], error: `残り枠を埋める候補が足りません。` };
     }
@@ -102,6 +107,17 @@ export function generateMenu(
     // First pass: Fill template slots
     for (const step of settings.templateSteps) {
       // Find a candidate for this element that hasn't been used
+      // Note: If template step element is NOT in selectedElements, we might have an issue
+      // Logic decision: Template overrides selected elements? Or respects them?
+      // User requirement: "Generated exercises ONLY come from Selected Elements"
+      // So if template asks for "Walking" but "Walking" is unchecked, it should fail or skip?
+      // "Balance" mode was specifically mentioned. Let's assume Template should respect selection too or warn.
+      // But standard template behavior usually implies specific intent. 
+      // Let's enforce the check:
+      if (!settings.selectedElements.includes(step.element)) {
+         return { success: false, items: [], error: `テンプレ要素「${step.element}」は「使用する要素」に含まれていません。` };
+      }
+
       const candidate = shuffledCandidates.find(ex => ex.element === step.element && !usedIds.has(ex.id));
       
       if (!candidate) {

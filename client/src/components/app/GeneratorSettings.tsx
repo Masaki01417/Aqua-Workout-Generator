@@ -9,7 +9,8 @@ import { Slider } from '@/components/ui/slider';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, AlertCircle } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export function GeneratorSettings() {
   const { settings, setSettings } = useApp();
@@ -134,22 +135,35 @@ export function GeneratorSettings() {
             <TabsContent value="balance" className="mt-4 p-4 border rounded-md bg-muted/20 space-y-4">
               <p className="text-sm text-muted-foreground mb-4">
                 各要素の最低数を指定し、残りをランダムで埋めます。
+                <br/>
+                <span className="text-xs text-destructive">※チェックされていない要素の最低数は無視されます。</span>
               </p>
-              {DEFAULT_ELEMENTS.map(element => (
-                <div key={element} className="flex items-center justify-between">
-                  <Label className="text-sm">{element}</Label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">最低</span>
-                    <Input 
-                      type="number" 
-                      className="w-16 h-8" 
-                      min={0}
-                      value={settings.balanceRequirements[element] || 0}
-                      onChange={(e) => updateBalanceRequirement(element, parseInt(e.target.value) || 0)}
-                    />
+              {DEFAULT_ELEMENTS.map(element => {
+                const isSelected = settings.selectedElements.includes(element);
+                const count = settings.balanceRequirements[element] || 0;
+                
+                return (
+                  <div key={element} className={`flex items-center justify-between ${!isSelected ? 'opacity-50' : ''}`}>
+                    <div className="flex items-center gap-2">
+                      <Label className="text-sm">{element}</Label>
+                      {!isSelected && count > 0 && (
+                        <AlertCircle className="h-3 w-3 text-destructive" />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground">最低</span>
+                      <Input 
+                        type="number" 
+                        className="w-16 h-8" 
+                        min={0}
+                        value={count}
+                        onChange={(e) => updateBalanceRequirement(element, parseInt(e.target.value) || 0)}
+                        disabled={!isSelected}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </TabsContent>
 
             <TabsContent value="template" className="mt-4 p-4 border rounded-md bg-muted/20 space-y-4">
@@ -163,23 +177,31 @@ export function GeneratorSettings() {
                </div>
                
                <ScrollArea className="h-[200px] w-full rounded-md border p-2 bg-background">
-                 {settings.templateSteps.map((step, index) => (
-                   <div key={step.id} className="flex items-center gap-2 mb-2 p-2 border rounded-sm bg-card">
-                     <span className="text-xs font-mono text-muted-foreground w-6">{index + 1}.</span>
-                     <select 
-                        className="flex-1 text-sm border rounded px-2 py-1"
-                        value={step.element}
-                        onChange={(e) => updateTemplateStep(step.id, { element: e.target.value })}
-                     >
-                       {DEFAULT_ELEMENTS.map(elm => (
-                         <option key={elm} value={elm}>{elm}</option>
-                       ))}
-                     </select>
-                     <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => removeTemplateStep(step.id)}>
-                       <Trash2 className="h-3 w-3" />
-                     </Button>
-                   </div>
-                 ))}
+                 {settings.templateSteps.map((step, index) => {
+                   const isSelected = settings.selectedElements.includes(step.element);
+                   return (
+                    <div key={step.id} className="flex items-center gap-2 mb-2 p-2 border rounded-sm bg-card">
+                      <span className="text-xs font-mono text-muted-foreground w-6">{index + 1}.</span>
+                      <div className="flex-1 flex flex-col">
+                        <select 
+                            className={`text-sm border rounded px-2 py-1 ${!isSelected ? 'border-destructive text-destructive' : ''}`}
+                            value={step.element}
+                            onChange={(e) => updateTemplateStep(step.id, { element: e.target.value })}
+                        >
+                          {DEFAULT_ELEMENTS.map(elm => (
+                            <option key={elm} value={elm}>{elm}</option>
+                          ))}
+                        </select>
+                        {!isSelected && (
+                          <span className="text-[10px] text-destructive mt-1">未選択の要素です</span>
+                        )}
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => removeTemplateStep(step.id)}>
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                   );
+                 })}
                  {settings.templateSteps.length === 0 && (
                    <div className="text-center py-8 text-sm text-muted-foreground">
                      ステップを追加してください

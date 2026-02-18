@@ -10,6 +10,7 @@ export interface Exercise {
   points: string;
   intensity: ExerciseIntensity;
   description: string;
+  method?: string; // New field for detailed method
 }
 
 export type GenerationMode = 'random' | 'balance' | 'template';

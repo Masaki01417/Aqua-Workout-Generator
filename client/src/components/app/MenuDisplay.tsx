@@ -1,11 +1,13 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useApp } from '@/lib/StoreContext';
-import { GeneratedMenuItem } from '@/lib/types';
+import { GeneratedMenuItem, Exercise } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Printer, Copy, FileOutput, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface MenuDisplayProps {
   items: GeneratedMenuItem[];
@@ -16,6 +18,10 @@ interface MenuDisplayProps {
 export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
   const { toast } = useToast();
   const printRef = useRef<HTMLDivElement>(null);
+  
+  // Detail Modal State
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
 
   const handleCopy = () => {
     if (items.length === 0) return;
@@ -41,6 +47,11 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const handleRowClick = (exercise: Exercise) => {
+    setSelectedExercise(exercise);
+    setDetailOpen(true);
   };
 
   return (
@@ -96,7 +107,11 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
               </TableHeader>
               <TableBody>
                 {items.map((item, idx) => (
-                  <TableRow key={idx} className={item.exercise.id === 'cooldown' ? 'bg-blue-50/80 font-medium' : ''}>
+                  <TableRow 
+                    key={idx} 
+                    className={`${item.exercise.id === 'cooldown' ? 'bg-blue-50/80 font-medium' : ''} cursor-pointer hover:bg-muted/50 transition-colors print:cursor-default`}
+                    onClick={() => handleRowClick(item.exercise)}
+                  >
                     <TableCell className="font-mono">{item.time}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{item.exercise.element}</TableCell>
                     <TableCell className="text-xs hidden md:table-cell print:table-cell">{item.exercise.category}</TableCell>
@@ -125,6 +140,49 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
           </div>
         )}
       </CardContent>
+
+      {/* Detail View Dialog (Reused from ExerciseManager for consistency) */}
+      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+               <span className="text-muted-foreground text-sm font-normal px-2 py-1 bg-muted rounded-full">
+                 {selectedExercise?.element}
+               </span>
+               <span className="text-xl font-bold text-primary">
+                 {selectedExercise?.name}
+               </span>
+            </DialogTitle>
+            <DialogDescription>
+               {selectedExercise?.category} ・ 強度 {selectedExercise?.intensity}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="max-h-[60vh]">
+            <div className="space-y-4 py-2">
+              <div className="bg-blue-50 p-3 rounded-md border border-blue-100">
+                <h4 className="font-bold text-blue-800 mb-1 flex items-center">
+                  <span className="mr-2">💡</span> ポイント
+                </h4>
+                <p className="text-blue-900">{selectedExercise?.points || 'なし'}</p>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-bold border-b pb-1">説明・やり方</h4>
+                {selectedExercise?.method ? (
+                  <p className="whitespace-pre-wrap leading-relaxed">
+                    {selectedExercise.method}
+                  </p>
+                ) : (
+                  <p className="text-muted-foreground">
+                    {selectedExercise?.description || '説明はありません'}
+                  </p>
+                )}
+              </div>
+            </div>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
