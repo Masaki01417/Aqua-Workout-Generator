@@ -9,14 +9,17 @@ import { GeneratedMenuItem } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import waterBg from "@/assets/images/water-bg.png";
-import { Waves, Database, ListMusic } from "lucide-react";
+import { Waves, Database, ListMusic, History as HistoryIcon, PlusCircle } from "lucide-react";
 import { normalizeElement } from "@/lib/types";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
 
 function AquaWalkApp() {
   const { exercises, settings, resetDB } = useApp();
   const [generatedItems, setGeneratedItems] = useState<GeneratedMenuItem[]>([]);
   const [error, setError] = useState<string | undefined>();
   const [activeTab, setActiveTab] = useState("generator");
+  const [, setLocation] = useLocation();
 
   const handleGenerate = () => {
     const result = generateMenu(exercises, settings);
@@ -76,13 +79,39 @@ function AquaWalkApp() {
             <h1 className="text-xl md:text-2xl font-bold tracking-tight">AquaWalk Pro</h1>
           </div>
           <div className="flex items-center gap-2 md:gap-4">
-             <div className="text-xs md:text-sm opacity-80 font-medium hidden sm:block">
+             <Button 
+               variant="ghost" 
+               size="sm" 
+               className="text-white hover:bg-white/20 hidden sm:flex"
+               onClick={() => setLocation('/record')}
+             >
+               <PlusCircle className="mr-2 h-4 w-4" /> 記録する
+             </Button>
+             <Button 
+               variant="ghost" 
+               size="sm" 
+               className="text-white hover:bg-white/20 hidden sm:flex"
+               onClick={() => setLocation('/history')}
+             >
+               <HistoryIcon className="mr-2 h-4 w-4" /> 履歴
+             </Button>
+             <div className="text-xs md:text-sm opacity-80 font-medium hidden lg:block">
                 水中ウォーキングメニュー作成
              </div>
              <InstallPWA />
           </div>
         </div>
       </header>
+      
+      {/* Mobile Navigation Bar (Bottom or Top sub-header) */}
+      <div className="sm:hidden bg-primary/90 text-white p-2 flex justify-around">
+          <Button variant="ghost" size="sm" className="flex-1 text-white hover:bg-white/20" onClick={() => setLocation('/record')}>
+             <PlusCircle className="mr-2 h-4 w-4" /> 記録
+          </Button>
+          <Button variant="ghost" size="sm" className="flex-1 text-white hover:bg-white/20" onClick={() => setLocation('/history')}>
+             <HistoryIcon className="mr-2 h-4 w-4" /> 履歴
+          </Button>
+      </div>
 
       <main className="relative z-10 container mx-auto p-2 md:p-6 lg:p-8 safe-area-inset-bottom">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
@@ -128,8 +157,6 @@ function AquaWalkApp() {
 
 export default function Home() {
   return (
-    <AppProvider>
-      <AquaWalkApp />
-    </AppProvider>
+    <AquaWalkApp />
   );
 }

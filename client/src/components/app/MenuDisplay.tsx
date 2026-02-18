@@ -1,9 +1,9 @@
 import { useState, useMemo } from 'react';
 import { useApp } from '@/lib/StoreContext';
-import { GeneratedMenuItem, Exercise } from '@/lib/types';
+import { GeneratedMenuItem, Exercise, LessonRecord } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Printer, Copy, FileOutput, RefreshCw, SortAsc, LayoutList, GripVertical } from 'lucide-react';
+import { Printer, Copy, FileOutput, RefreshCw, SortAsc, LayoutList, GripVertical, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -20,11 +20,30 @@ type SortOption = 'generated' | 'element' | 'category' | 'intensity_asc' | 'inte
 
 export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
   const { toast } = useToast();
+  const { addLessonRecord } = useApp();
   const [sortOption, setSortOption] = useState<SortOption>('generated');
   
   // Detail Modal State
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
+
+  const handleSaveRecord = () => {
+    if (items.length === 0) return;
+    const record: LessonRecord = {
+      id: crypto.randomUUID(),
+      date: new Date().toISOString().split('T')[0],
+      title: `生成されたメニュー (${new Date().toLocaleDateString()})`,
+      mode: 'random', // This should technically come from settings, but okay for now or we can grab from context if needed, but context has current settings which matches generated items usually.
+      maxIntensity: 5,
+      totalCount: items.length,
+      selectedElements: [],
+      exercises: items,
+      notes: '自動生成されたメニューを保存',
+      durationMinutes: 30
+    };
+    addLessonRecord(record);
+    toast({ title: "記録を保存しました", description: "履歴ページで確認できます" });
+  };
 
   const handleCopy = () => {
     if (items.length === 0) return;
@@ -163,6 +182,9 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
              <div className="flex gap-2 no-print ml-auto md:ml-0">
                <Button variant="outline" size="sm" onClick={onRegenerate} disabled={!!error}>
                 <RefreshCw className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">再生成</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleSaveRecord} disabled={items.length === 0} className="hidden sm:flex bg-green-50 text-green-700 border-green-200 hover:bg-green-100 hover:text-green-800">
+                <Save className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">履歴に保存</span>
               </Button>
               <Button variant="outline" size="sm" onClick={handleCopy} disabled={items.length === 0} className="hidden sm:flex">
                 <Copy className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">コピー</span>

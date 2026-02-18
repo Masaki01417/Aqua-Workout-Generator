@@ -1,18 +1,23 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Exercise, INITIAL_EXERCISES, GenerationSettings, DEFAULT_SETTINGS } from './types';
+import { Exercise, INITIAL_EXERCISES, GenerationSettings, DEFAULT_SETTINGS, LessonRecord } from './types';
 
 const STORAGE_KEY_DB = 'aquawalk-db-v1';
 const STORAGE_KEY_SETTINGS = 'aquawalk-settings-v1';
+const STORAGE_KEY_HISTORY = 'aquawalk-history-v1';
 
 interface AppContextType {
   exercises: Exercise[];
   settings: GenerationSettings;
+  lessonHistory: LessonRecord[];
   setSettings: (s: GenerationSettings) => void;
   addExercise: (e: Omit<Exercise, 'id'>) => void;
   updateExercise: (id: string, e: Partial<Exercise>) => void;
   deleteExercise: (id: string) => void;
   resetDB: () => void;
   importExercises: (data: Exercise[]) => void;
+  addLessonRecord: (record: LessonRecord) => void;
+  deleteLessonRecord: (id: string) => void;
+  importHistory: (data: LessonRecord[]) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -20,6 +25,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [exercises, setExercises] = useState<Exercise[]>(INITIAL_EXERCISES);
   const [settings, setSettings] = useState<GenerationSettings>(DEFAULT_SETTINGS);
+  const [lessonHistory, setLessonHistory] = useState<LessonRecord[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
@@ -103,16 +109,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setExercises(data);
   };
 
+  const addLessonRecord = (record: LessonRecord) => {
+    setLessonHistory(prev => [record, ...prev]);
+  };
+
+  const deleteLessonRecord = (id: string) => {
+    setLessonHistory(prev => prev.filter(r => r.id !== id));
+  };
+
+  const importHistory = (data: LessonRecord[]) => {
+    setLessonHistory(prev => {
+      const existingIds = new Set(prev.map(p => p.id));
+      const newRecords = data.filter(d => !existingIds.has(d.id));
+      return [...newRecords, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    });
+  };
+
   return (
     <AppContext.Provider value={{
       exercises,
       settings,
+      lessonHistory,
       setSettings,
       addExercise,
       updateExercise,
       deleteExercise,
       resetDB,
-      importExercises
+      importExercises,
+      addLessonRecord,
+      deleteLessonRecord,
+      importHistory
     }}>
       {children}
     </AppContext.Provider>

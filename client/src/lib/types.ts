@@ -26,6 +26,20 @@ export interface TemplateStep {
   duration?: string; // Optional override
 }
 
+export interface LessonRecord {
+  id: string;
+  date: string; // ISO date string
+  title: string;
+  mode: GenerationMode;
+  maxIntensity: ExerciseIntensity;
+  totalCount: number;
+  selectedElements: ExerciseElement[];
+  exercises: GeneratedMenuItem[];
+  notes: string;
+  participants?: number;
+  durationMinutes: number;
+}
+
 export interface GenerationSettings {
   maxIntensity: ExerciseIntensity;
   totalCount: number;
