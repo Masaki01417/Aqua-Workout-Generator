@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '@/lib/StoreContext';
 import { Exercise, DEFAULT_ELEMENTS, normalizeElement } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -8,21 +8,67 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp } from 'lucide-react';
+import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useDebounce } from '@/hooks/use-debounce';
 
 export function ExerciseManager() {
   const { exercises, addExercise, updateExercise, deleteExercise, resetDB, importExercises } = useApp();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   
+  // Search & Pagination State
+  const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 50;
+
   // Detail Modal State
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
 
+  const masterFileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+
+  // Filtered Exercises
+  const filteredExercises = useMemo(() => {
+    let result = exercises;
+
+    if (debouncedSearchTerm) {
+      const lowerTerm = debouncedSearchTerm.toLowerCase();
+      result = result.filter(ex => 
+        ex.name.toLowerCase().includes(lowerTerm) ||
+        ex.category.toLowerCase().includes(lowerTerm) ||
+        ex.element.toLowerCase().includes(lowerTerm) ||
+        ex.points.toLowerCase().includes(lowerTerm) ||
+        ex.description.toLowerCase().includes(lowerTerm) ||
+        (ex.method && ex.method.toLowerCase().includes(lowerTerm))
+      );
+    }
+    
+    // Reset to page 1 if search changes (handled in useEffect or just here naturally if page > totalPages)
+    return result;
+  }, [exercises, debouncedSearchTerm]);
+
+  // Pagination Logic
+  const totalPages = Math.ceil(filteredExercises.length / ITEMS_PER_PAGE);
+  const paginatedExercises = useMemo(() => {
+    // Ensure current page is valid
+    const safePage = Math.min(Math.max(1, currentPage), Math.max(1, totalPages));
+    if (safePage !== currentPage) setCurrentPage(safePage);
+    
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredExercises.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredExercises, currentPage, totalPages]);
+
+  // Reset page when search term changes
+  useMemo(() => {
+     if (currentPage !== 1) setCurrentPage(1);
+  }, [debouncedSearchTerm]);
+
 
   // Form state
   const [formData, setFormData] = useState<Partial<Exercise>>({
@@ -236,9 +282,43 @@ export function ExerciseManager() {
       }
 
     } catch (e) {
-      console.error(e);
-      alert('インポート中にエラーが発生しました。');
+      console.log("Fetch failed, trying file input", e);
+      // If fetch fails, trigger file input
+      if (masterFileInputRef.current) {
+        masterFileInputRef.current.click();
+      } else {
+        alert('インポート機能の準備ができていません。ページを更新してください。');
+      }
     }
+  };
+
+  const handleMasterFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      const newExercises = processCSV(text);
+      
+      if (confirm(`選択したファイルから ${newExercises.length} 件を読み込みました。\n\n既存データに追加しますか？\n(OK=追加, キャンセル=中止)`)) {
+         const currentKeys = new Set(exercises.map(e => `${e.element}|${e.category}|${e.name}`));
+         const uniqueNew = newExercises.filter(e => !currentKeys.has(`${e.element}|${e.category}|${e.name}`));
+         const skipped = newExercises.length - uniqueNew.length;
+         
+         if (uniqueNew.length === 0) {
+            alert('新しいデータはありませんでした（すべて重複）。');
+            return;
+         }
+         
+         const merged = [...exercises, ...uniqueNew];
+         importExercises(merged);
+         toast({ title: "インポート完了", description: `${uniqueNew.length}件を追加しました（${skipped}件スキップ）。` });
+      }
+    };
+    reader.readAsText(file);
+    // Reset input
+    e.target.value = '';
   };
 
   return (
@@ -254,6 +334,14 @@ export function ExerciseManager() {
             <Button variant="default" size="sm" onClick={handleMasterImport} className="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700">
               <FileUp className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">完全版マスター取込</span>
             </Button>
+            {/* Hidden Input for Master Import */}
+            <input 
+              type="file" 
+              accept=".csv"
+              ref={masterFileInputRef}
+              className="hidden"
+              onChange={handleMasterFileChange}
+            />
 
             <Button variant="outline" size="sm" onClick={handleExport} className="flex-1 md:flex-none">
               <Download className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">CSV出力</span>
@@ -279,6 +367,22 @@ export function ExerciseManager() {
             </Button>
           </div>
         </div>
+
+        {/* Search and Count */}
+        <div className="mt-4 flex flex-col sm:flex-row gap-4 items-center justify-between">
+           <div className="relative w-full sm:w-72">
+             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+             <Input 
+               placeholder="検索 (種目名, 分類, 要素...)" 
+               className="pl-8"
+               value={searchTerm}
+               onChange={(e) => setSearchTerm(e.target.value)}
+             />
+           </div>
+           <div className="text-sm text-muted-foreground whitespace-nowrap w-full sm:w-auto text-right">
+             表示: {paginatedExercises.length} / 全{filteredExercises.length}件
+           </div>
+        </div>
       </CardHeader>
       
       <CardContent className="px-0 flex-1 overflow-hidden">
@@ -297,7 +401,7 @@ export function ExerciseManager() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {exercises.map((ex) => (
+                {paginatedExercises.map((ex) => (
                   <TableRow 
                     key={ex.id} 
                     className="cursor-pointer hover:bg-muted/50 transition-colors"
@@ -331,7 +435,7 @@ export function ExerciseManager() {
 
            {/* Mobile Card View */}
            <div className="md:hidden p-4 space-y-3">
-             {exercises.map((ex) => (
+             {paginatedExercises.map((ex) => (
                <div 
                   key={ex.id}
                   className="bg-card border rounded-lg p-4 shadow-sm active:scale-[0.99] transition-transform"
@@ -368,6 +472,28 @@ export function ExerciseManager() {
            </div>
         </div>
       </CardContent>
+
+      <div className="p-4 border-t flex items-center justify-between bg-card">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+          disabled={currentPage === 1}
+        >
+          <ChevronLeft className="h-4 w-4 mr-1" /> 前へ
+        </Button>
+        <span className="text-sm text-muted-foreground">
+          {currentPage} / {totalPages || 1} ページ
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+          disabled={currentPage >= totalPages}
+        >
+          次へ <ChevronRight className="h-4 w-4 ml-1" />
+        </Button>
+      </div>
 
       {/* Edit/Create Dialog */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
