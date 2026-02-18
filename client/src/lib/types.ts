@@ -42,28 +42,79 @@ export interface GeneratedMenuItem {
 
 export const DEFAULT_ELEMENTS = [
   "ウォーキング",
-  "アッパーボディ",
-  "ロワーボディ",
-  "コーディネーション",
-  "筋コンディショニング"
+  "コンビネーション",
+  "バランス",
+  "上半身（筋刺激）",
+  "下半身（筋刺激）",
+  "体幹",
+  "呼吸系",
+  "抵抗操作",
+  "指・神経刺激",
+  "有酸素",
+  "脳トレ"
 ];
 
+// Comprehensive list of exercises mapping to the new 11 elements
 export const INITIAL_EXERCISES: Exercise[] = [
-  { id: '1', element: 'ウォーキング', category: '基本', name: '前歩き', points: '背筋を伸ばす', intensity: 1, description: '基本の姿勢で前へ歩きます' },
-  { id: '2', element: 'ウォーキング', category: '変化', name: '大股歩き', points: '踵から着地', intensity: 2, description: '普段より歩幅を大きくして歩きます' },
-  { id: '3', element: 'ウォーキング', category: '変化', name: 'ニーアップウォーク', points: '膝を高く', intensity: 3, description: '膝をおへその高さまで上げて歩きます' },
-  { id: '4', element: 'アッパーボディ', category: '腕', name: 'ブレストアーム', points: '水をかく', intensity: 2, description: '平泳ぎの手の動きで進みます' },
-  { id: '5', element: 'アッパーボディ', category: '肩', name: 'ショルダープレス', points: '肘を伸ばす', intensity: 3, description: '両手を上に押し上げながら歩きます' },
-  { id: '6', element: 'ロワーボディ', category: '脚', name: 'サイドステップ', points: '横に移動', intensity: 2, description: 'カニのように横向きに歩きます' },
-  { id: '7', element: 'ロワーボディ', category: '脚', name: 'ランジウォーク', points: '腰を落とす', intensity: 4, description: '一歩ごとに深く沈み込みます' },
-  { id: '8', element: 'コーディネーション', category: '複合', name: '手拍子ウォーク', points: 'リズム良く', intensity: 2, description: '足踏みに合わせて手拍子をします' },
-  { id: '9', element: '筋コンディショニング', category: '腹筋', name: 'ツイストウォーク', points: 'ウエストを捻る', intensity: 3, description: '上半身を左右に捻りながら歩きます' },
-  { id: '10', element: '筋コンディショニング', category: '背筋', name: 'バックウォーク', points: '後ろを確認', intensity: 2, description: '後ろ向きに歩きます' },
-  { id: '11', element: 'ウォーキング', category: 'リズム', name: 'スキップ', points: '弾むように', intensity: 4, description: '水中でのスキップ動作' },
-  { id: '12', element: 'アッパーボディ', category: '胸', name: 'チェストプレス', points: '水を推す', intensity: 3, description: '胸の前で水を押し出します' },
-  { id: '13', element: 'ロワーボディ', category: '股関節', name: 'オープンレッグ', points: '股関節を開く', intensity: 3, description: '脚を外側に回しながら歩きます' },
-  { id: '14', element: 'コーディネーション', category: 'バランス', name: '片足立ち', points: 'ふらつかない', intensity: 2, description: '数秒間片足でバランスをとります' },
-  { id: '15', element: '筋コンディショニング', category: '全身', name: 'ジャンプスクワット', points: '着地は静かに', intensity: 5, description: '水中でジャンプ動作を行います' },
+  // --- ウォーキング (Walking) ---
+  { id: 'w-1', element: 'ウォーキング', category: '基本', name: '前歩き（基本）', points: '背筋を伸ばす・目線は遠く', intensity: 1, description: '基本の姿勢で前へ歩きます。踵から着地し、つま先で蹴り出します。' },
+  { id: 'w-2', element: 'ウォーキング', category: '基本', name: '後ろ歩き', points: 'つま先から着地', intensity: 2, description: '腰が引けないように注意して後ろへ歩きます。' },
+  { id: 'w-3', element: 'ウォーキング', category: '基本', name: '横歩き（サイドウォーク）', points: '進行方向を向く', intensity: 2, description: 'カニのように横向きに歩きます。脚が交差しないように。' },
+  { id: 'w-4', element: 'ウォーキング', category: '変化', name: '大股歩き（ロングストライド）', points: 'ダイナミックに', intensity: 3, description: '普段より歩幅を大きく広げて歩きます。' },
+  { id: 'w-5', element: 'ウォーキング', category: '変化', name: 'スローウォーク', points: 'バランスを保つ', intensity: 3, description: 'ゆっくりとした動作で、水の抵抗を感じながら歩きます。' },
+  { id: 'w-6', element: 'ウォーキング', category: '変化', name: 'ニーアップウォーク', points: '膝を高く', intensity: 3, description: '膝をおへその高さまで引き上げて歩きます。' },
+  { id: 'w-7', element: 'ウォーキング', category: '変化', name: 'ヒールアップウォーク', points: 'つま先立ち', intensity: 2, description: '踵を上げたまま、つま先だけで歩きます（ふくらはぎ刺激）。' },
+  { id: 'w-8', element: 'ウォーキング', category: '変化', name: 'トゥアップウォーク', points: '踵歩き', intensity: 2, description: 'つま先を上げたまま、踵だけで歩きます（すね刺激）。' },
+
+  // --- コンビネーション (Combination) ---
+  { id: 'c-1', element: 'コンビネーション', category: '手足連動', name: '手拍子ウォーク', points: 'リズム良く', intensity: 2, description: '足踏みや歩行に合わせて、体の前や後ろ、脚の下で手拍子。' },
+  { id: 'c-2', element: 'コンビネーション', category: '手足連動', name: 'ニーアップ＋対角肘タッチ', points: '体を捻る', intensity: 3, description: '上げた膝と反対側の肘を近づけるように歩きます。' },
+  { id: 'c-3', element: 'コンビネーション', category: '複合', name: 'レッグカール＋チェストプレス', points: '胸を開く・閉じる', intensity: 3, description: '踵をお尻に近づけると同時に、腕を前へ押し出します。' },
+
+  // --- バランス (Balance) ---
+  { id: 'b-1', element: 'バランス', category: '静止', name: '片足立ち（フラミンゴ）', points: '軸足を安定', intensity: 2, description: '片足で立ち、もう一方の足を軸足に添えてバランスをキープ。' },
+  { id: 'b-2', element: 'バランス', category: '移動', name: 'タンデムウォーク', points: '一直線上を歩く', intensity: 2, description: '綱渡りのように、踵とつま先を一直線につけて歩きます。' },
+  { id: 'b-3', element: 'バランス', category: '動的', name: 'スケーティング', points: '重心移動', intensity: 3, description: 'スピードスケートのように体を斜め前に滑らせるように移動。' },
+
+  // --- 上半身（筋刺激） (Upper Body) ---
+  { id: 'u-1', element: '上半身（筋刺激）', category: '腕・肩', name: 'ダブルアームプル', points: '水をかく', intensity: 3, description: '両手で同時に水を後ろへかき、進みます。' },
+  { id: 'u-2', element: '上半身（筋刺激）', category: '胸・背中', name: 'ブレストアーム（平泳ぎ手）', points: '大きく円を描く', intensity: 2, description: '平泳ぎの手の動きで、胸と背中を使います。' },
+  { id: 'u-3', element: '上半身（筋刺激）', category: '肩', name: 'ショルダープレスウォーク', points: '頭上へ押す', intensity: 3, description: '手のひらを上に向け、水を持ち上げるように腕を伸ばします。' },
+  { id: 'u-4', element: '上半身（筋刺激）', category: '腕', name: 'バイセプスカールウォーク', points: '力こぶを作る', intensity: 2, description: '手のひらを上に向け、肘を曲げて水をすくい上げます。' },
+
+  // --- 下半身（筋刺激） (Lower Body) ---
+  { id: 'l-1', element: '下半身（筋刺激）', category: '太もも', name: 'ランジウォーク', points: '深く沈む', intensity: 4, description: '一歩踏み出すごとに腰を落とし、太ももに負荷をかけます。' },
+  { id: 'l-2', element: '下半身（筋刺激）', category: 'お尻', name: 'バックキックウォーク', points: 'お尻を締める', intensity: 3, description: '脚を後ろに蹴り上げながら歩き、大臀筋を刺激します。' },
+  { id: 'l-3', element: '下半身（筋刺激）', category: '内転筋', name: 'クロスウォーク', points: '脚を交差', intensity: 3, description: '脚を前でクロスさせながら歩き、内ももを刺激します。' },
+  { id: 'l-4', element: '下半身（筋刺激）', category: 'ふくらはぎ', name: 'ジャンプ動作（小）', points: '足首を使う', intensity: 4, description: '小さく連続ジャンプしながら前進します。' },
+
+  // --- 体幹 (Core) ---
+  { id: 'core-1', element: '体幹', category: '腹筋', name: 'ツイストウォーク', points: 'ウエストを絞る', intensity: 3, description: '一歩ごとに上半身を左右に大きく捻ります。' },
+  { id: 'core-2', element: '体幹', category: '腹筋', name: 'ハイニーマーチ', points: 'お腹を引き上げる', intensity: 4, description: 'その場で膝を高く引き上げ、腹筋下部を意識します。' },
+  { id: 'core-3', element: '体幹', category: '側屈', name: 'サイドベンドウォーク', points: '体側を伸ばす', intensity: 2, description: '歩きながら上体を左右に傾け、脇腹を伸縮させます。' },
+
+  // --- 呼吸系 (Respiratory) ---
+  { id: 'res-1', element: '呼吸系', category: '呼吸', name: 'ブレスコントロール', points: '長く吐く', intensity: 1, description: '水面付近で「ブクブク」と息を吐き、「パッ」と吸うリズム練習。' },
+  { id: 'res-2', element: '呼吸系', category: '循環', name: '深呼吸＆ストレッチ', points: '胸を広げる', intensity: 1, description: '立ち止まって大きく深呼吸し、酸素を取り込みます。' },
+
+  // --- 抵抗操作 (Resistance) ---
+  { id: 'resis-1', element: '抵抗操作', category: '手のひら', name: 'パドルウォーク', points: '手のひらで押す', intensity: 3, description: '手のひらを進行方向に向け、水の抵抗を最大にして歩きます。' },
+  { id: 'resis-2', element: '抵抗操作', category: 'スピード', name: 'ダッシュ＆ストップ', points: '急激に動く', intensity: 5, description: '数歩ダッシュして急停止し、水の慣性抵抗を感じます。' },
+  { id: 'resis-3', element: '抵抗操作', category: '回転', name: 'スピニング', points: '軸を保つ', intensity: 4, description: 'その場で回転し、水の渦を作ります。' },
+
+  // --- 指・神経刺激 (Fingers/Neural) ---
+  { id: 'fin-1', element: '指・神経刺激', category: '指先', name: 'グーパーウォーク', points: '指先まで意識', intensity: 2, description: '手の中で「グー」「パー」を繰り返しながら歩きます。' },
+  { id: 'fin-2', element: '指・神経刺激', category: '反応', name: '変則リズム歩行', points: '変化に対応', intensity: 3, description: '「1・2・3」で止まる、など不規則なリズムで歩きます。' },
+
+  // --- 有酸素 (Aerobic) ---
+  { id: 'aero-1', element: '有酸素', category: '全身持久力', name: 'ジョギング', points: 'リズミカルに', intensity: 4, description: '水中での軽いランニング動作。腕もしっかり振ります。' },
+  { id: 'aero-2', element: '有酸素', category: '全身持久力', name: 'ハイピッチウォーク', points: '回転数を上げる', intensity: 4, description: '歩幅を小さくし、足の回転を速くして歩きます。' },
+  { id: 'aero-3', element: '有酸素', category: 'ジャンプ', name: 'ケンケン（片足ジャンプ）', points: '軽く弾む', intensity: 5, description: '片足でホップしながら進みます。' },
+
+  // --- 脳トレ (Brain Training) ---
+  { id: 'br-1', element: '脳トレ', category: 'マルチタスク', name: '後出しジャンケン', points: '考えながら', intensity: 2, description: 'インストラクターの手に対して「負ける」手を出しながら歩きます。' },
+  { id: 'br-2', element: '脳トレ', category: '計算', name: '計算ウォーク', points: '頭を使う', intensity: 2, description: '簡単な計算（100-3ずつ等）をしながら歩きます。' },
+  { id: 'br-3', element: '脳トレ', category: '左右異動作', name: '右手三角・左手四角', points: '混乱を楽しむ', intensity: 2, description: '手で異なる図形を描きながら歩きます。' },
 ];
 
 export const DEFAULT_SETTINGS: GenerationSettings = {
