@@ -3,6 +3,7 @@ import { AppProvider, useApp } from "@/lib/StoreContext";
 import { ExerciseManager } from "@/components/app/ExerciseManager";
 import { GeneratorSettings } from "@/components/app/GeneratorSettings";
 import { MenuDisplay } from "@/components/app/MenuDisplay";
+import { InstallPWA } from "@/components/pwa/InstallPWA";
 import { generateMenu } from "@/lib/generator";
 import { GeneratedMenuItem } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -54,8 +55,11 @@ function AquaWalkApp() {
             </div>
             <h1 className="text-2xl font-bold tracking-tight">AquaWalk Pro</h1>
           </div>
-          <div className="text-sm opacity-80 font-medium">
-             水中ウォーキングメニュー作成
+          <div className="flex items-center gap-4">
+             <div className="text-sm opacity-80 font-medium hidden md:block">
+                水中ウォーキングメニュー作成
+             </div>
+             <InstallPWA />
           </div>
         </div>
       </header>
