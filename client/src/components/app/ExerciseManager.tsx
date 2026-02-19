@@ -113,13 +113,17 @@ export function ExerciseManager() {
     points: '',
     intensity: 1,
     description: '',
-    method: ''
+    method: '',
+    lessonType: '通常'
   });
 
   const handleOpen = (exercise?: Exercise) => {
     if (exercise) {
       setEditingId(exercise.id);
-      setFormData(exercise);
+      setFormData({
+        ...exercise,
+        lessonType: exercise.lessonType || '通常'
+      });
     } else {
       setEditingId(null);
       setFormData({
@@ -129,7 +133,8 @@ export function ExerciseManager() {
         points: '',
         intensity: 1,
         description: '',
-        method: ''
+        method: '',
+        lessonType: '通常'
       });
     }
     setIsOpen(true);
@@ -148,7 +153,8 @@ export function ExerciseManager() {
     // Normalize element just in case
     const normalizedData = {
         ...formData,
-        element: normalizeElement(formData.element || '')
+        element: normalizeElement(formData.element || ''),
+        lessonType: formData.lessonType || '通常'
     };
 
     if (editingId) {
@@ -163,8 +169,8 @@ export function ExerciseManager() {
 
   const handleExport = () => {
     const csvContent = "data:text/csv;charset=utf-8," 
-      + "要素,分類,種目名,ポイント,強度,説明,やり方(詳細)\n"
-      + exercises.map(e => `${e.element},${e.category},${e.name},${e.points},${e.intensity},${e.description},${e.method || ''}`).join("\n");
+      + "種別,メイン,サブ,種目名,ポイント,強度,説明,やり方(詳細)\n"
+      + exercises.map(e => `${e.lessonType || '通常'},${e.element},${e.category},${e.name},${e.points},${e.intensity},${e.description},${e.method || ''}`).join("\n");
     
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
@@ -182,7 +188,7 @@ export function ExerciseManager() {
     let skippedCount = 0;
     
     // Check if header row exists
-    const startIndex = lines[0].includes('要素') ? 1 : 0;
+    const startIndex = (lines[0].includes('要素') || lines[0].includes('メイン')) ? 1 : 0;
 
     for (let i = startIndex; i < lines.length; i++) {
       const line = lines[i].trim();
@@ -193,18 +199,43 @@ export function ExerciseManager() {
       // For Master CSV, we assume clean data or would need a robust parser.
       const parts = line.split(',');
       
-      // Map based on expected columns: Element, Category, Name, Points, Intensity, Description, Method
-      // Adjust if ID is present or not. The user said "Header is Element, Category, Name..." (no ID mentioned in recent prompt, but previous export had ID)
-      // The prompt says "Header: Element, Category, Name, Points, Intensity, Description, Method". ID is NOT in the list.
-      // So we generate ID.
+      // Handle legacy format (Element first) vs new format (LessonType first)
+      // Legacy: Element, Category, Name...
+      // New: Type, Main, Sub, Name...
       
-      const element = normalizeElement(parts[0] || '');
-      const category = parts[1] || '';
-      const name = parts[2] || '';
-      const points = parts[3] || '';
-      const intensityRaw = parts[4] || '1';
-      const description = parts[5] || '';
-      const method = parts[6] || '';
+      let lessonType = '通常';
+      let element = '';
+      let category = '';
+      let name = '';
+      let points = '';
+      let intensityRaw = '1';
+      let description = '';
+      let method = '';
+
+      // Simple heuristic: check if first col is a valid LessonType
+      const firstCol = parts[0] || '';
+      const isNewFormat = LESSON_TYPES.includes(firstCol as any);
+
+      if (isNewFormat) {
+          lessonType = firstCol;
+          element = normalizeElement(parts[1] || '');
+          category = parts[2] || '';
+          name = parts[3] || '';
+          points = parts[4] || '';
+          intensityRaw = parts[5] || '1';
+          description = parts[6] || '';
+          method = parts[7] || '';
+      } else {
+          // Legacy format fallback
+          lessonType = '通常';
+          element = normalizeElement(parts[0] || '');
+          category = parts[1] || '';
+          name = parts[2] || '';
+          points = parts[3] || '';
+          intensityRaw = parts[4] || '1';
+          description = parts[5] || '';
+          method = parts[6] || '';
+      }
 
       // Parse Intensity (Handle ★ or numbers)
       let intensity = 1;
@@ -233,7 +264,8 @@ export function ExerciseManager() {
           points,
           intensity,
           description,
-          method
+          method,
+          lessonType: lessonType as any
         });
       }
     }
@@ -421,10 +453,10 @@ export function ExerciseManager() {
 
               <Select value={filterElement} onValueChange={setFilterElement}>
                 <SelectTrigger className="w-full md:w-[160px]">
-                  <SelectValue placeholder="主軸カテゴリー" />
+                  <SelectValue placeholder="メイン" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">主軸: 全て</SelectItem>
+                  <SelectItem value="all">メイン: 全て</SelectItem>
                   {DEFAULT_ELEMENTS.map(elm => (
                     <SelectItem key={elm} value={elm}>{elm}</SelectItem>
                   ))}
@@ -433,7 +465,7 @@ export function ExerciseManager() {
 
               <Select value={filterCategory} onValueChange={setFilterCategory}>
                 <SelectTrigger className="w-full md:w-[140px]">
-                  <SelectValue placeholder="サブ表記" />
+                  <SelectValue placeholder="サブ" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">サブ: 全て</SelectItem>
@@ -492,8 +524,9 @@ export function ExerciseManager() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[50px] text-center">⭐</TableHead>
-                  <TableHead className="w-[120px]">要素</TableHead>
-                  <TableHead className="w-[100px]">分類</TableHead>
+                  <TableHead className="w-[80px]">種別</TableHead>
+                  <TableHead className="w-[120px]">メイン</TableHead>
+                  <TableHead className="w-[100px]">サブ</TableHead>
                   <TableHead>種目名</TableHead>
                   <TableHead className="hidden lg:table-cell">ポイント</TableHead>
                   <TableHead className="text-right w-[100px]">操作</TableHead>
@@ -516,6 +549,7 @@ export function ExerciseManager() {
                          <Star className={`h-4 w-4 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
                        </Button>
                     </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{ex.lessonType || '通常'}</TableCell>
                     <TableCell className="font-medium text-xs">{ex.element}</TableCell>
                     <TableCell className="text-xs">{ex.category}</TableCell>
                     <TableCell className="font-bold text-primary">{ex.name}</TableCell>
@@ -554,6 +588,9 @@ export function ExerciseManager() {
                       >
                          <Star className={`h-4 w-4 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
                       </Button>
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                        {ex.lessonType || '通常'}
+                      </span>
                       <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                         {ex.element}
                       </span>
@@ -609,15 +646,31 @@ export function ExerciseManager() {
             <DialogTitle>{editingId ? '種目を編集' : '新しい種目'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="grid gap-4 py-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="element">要素</Label>
+                <Label htmlFor="lessonType">種別</Label>
+                <Select 
+                  value={formData.lessonType || '通常'} 
+                  onValueChange={(v) => setFormData({...formData, lessonType: v as any})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="種別" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {LESSON_TYPES.map(type => (
+                      <SelectItem key={type} value={type}>{type}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="element">メイン</Label>
                 <Select 
                   value={formData.element} 
                   onValueChange={(v) => setFormData({...formData, element: v})}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="要素を選択" />
+                    <SelectValue placeholder="メインを選択" />
                   </SelectTrigger>
                   <SelectContent>
                     {DEFAULT_ELEMENTS.map(elm => (
@@ -627,7 +680,7 @@ export function ExerciseManager() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="category">分類</Label>
+                <Label htmlFor="category">サブ</Label>
                 <Input 
                   id="category" 
                   value={formData.category} 
@@ -708,7 +761,10 @@ export function ExerciseManager() {
           <DialogHeader className="p-6 pb-2">
             <DialogTitle className="flex flex-col gap-2">
                <div className="flex items-center gap-2 flex-wrap">
-                 <span className="text-xs font-normal px-2 py-1 bg-muted rounded-full text-muted-foreground">
+                 <span className="text-xs font-normal px-2 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full">
+                   {selectedExercise?.lessonType || '通常'}
+                 </span>
+                 <span className="text-xs font-normal px-2 py-1 bg-primary/10 text-primary rounded-full">
                    {selectedExercise?.element}
                  </span>
                  <span className="text-xs font-normal px-2 py-1 bg-muted rounded-full text-muted-foreground">
