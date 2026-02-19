@@ -136,18 +136,23 @@ export function GeneratorSettings() {
                         <AlertCircle className="h-3 w-3 text-destructive" />
                       )}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">最低</span>
-                      <Input 
-                        type="number" 
-                        className="w-16 h-8 text-right" 
-                        min={0}
-                        value={count}
-                        onChange={(e) => updateBalanceRequirement(element, parseInt(e.target.value) || 0)}
-                        disabled={!isSelected}
-                      />
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">最低</span>
+                        <Input 
+                          type="number" 
+                          inputMode="numeric"
+                          className="w-16 h-8 text-right" 
+                          min={0}
+                          value={count === 0 ? '' : count}
+                          placeholder="0"
+                          onChange={(e) => {
+                            const val = e.target.value === '' ? 0 : parseInt(e.target.value);
+                            if (!isNaN(val)) updateBalanceRequirement(element, val);
+                          }}
+                          disabled={!isSelected}
+                        />
+                      </div>
                     </div>
-                  </div>
                 );
               })}
             </TabsContent>
