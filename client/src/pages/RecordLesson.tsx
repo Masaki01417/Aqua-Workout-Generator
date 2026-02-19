@@ -333,19 +333,6 @@ export default function RecordLesson() {
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div className="space-y-2">
-                            <Label>強度上限</Label>
-                            <Select value={maxIntensity} onValueChange={setMaxIntensity}>
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {[1,2,3,4,5].map(n => (
-                                        <SelectItem key={n} value={String(n)}>★{n}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
                     </div>
                 </CollapsibleContent>
             </Collapsible>
@@ -391,7 +378,6 @@ export default function RecordLesson() {
                               <div className="font-bold text-sm text-primary">{ex.name}</div>
                               <div className="text-xs text-muted-foreground">{ex.element} / {ex.category}</div>
                             </div>
-                            <span className="text-xs text-yellow-500 bg-yellow-50 px-2 py-0.5 rounded-full">{'★'.repeat(ex.intensity)}</span>
                           </div>
                        ))}
                      </div>
@@ -411,7 +397,6 @@ export default function RecordLesson() {
                                 <div className="font-bold text-sm">{ex.name}</div>
                                 <div className="text-xs text-muted-foreground">{ex.element} / {ex.category}</div>
                                 </div>
-                                <span className="text-xs text-yellow-500">{'★'.repeat(ex.intensity)}</span>
                             </div>
                             ))
                         ) : (
@@ -454,7 +439,7 @@ export default function RecordLesson() {
                             <div className="flex-1 min-w-0">
                               <div className="font-bold text-sm truncate">{item.exercise.name}</div>
                               <div className="text-xs text-muted-foreground truncate">
-                                {item.exercise.element} / {'★'.repeat(item.exercise.intensity)}
+                                {item.exercise.element}
                               </div>
                             </div>
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleRemoveItem(index)}>
@@ -545,18 +530,6 @@ export default function RecordLesson() {
             <div className="space-y-2">
                 <Label>種目名</Label>
                 <Input value={newExerciseData.name} onChange={e => setNewExerciseData({...newExerciseData, name: e.target.value})} placeholder="種目名" />
-            </div>
-            <div className="space-y-2">
-                <Label>強度 (1-5)</Label>
-                <Select 
-                    value={String(newExerciseData.intensity)} 
-                    onValueChange={(v) => setNewExerciseData({...newExerciseData, intensity: Number(v)})}
-                >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                        {[1,2,3,4,5].map(n => <SelectItem key={n} value={String(n)}>★{n}</SelectItem>)}
-                    </SelectContent>
-                </Select>
             </div>
           </div>
           <DialogFooter>

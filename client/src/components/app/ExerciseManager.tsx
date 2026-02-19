@@ -415,7 +415,6 @@ export function ExerciseManager() {
                   <TableHead className="w-[120px]">要素</TableHead>
                   <TableHead className="w-[100px]">分類</TableHead>
                   <TableHead>種目名</TableHead>
-                  <TableHead className="w-[100px]">強度</TableHead>
                   <TableHead className="hidden lg:table-cell">ポイント</TableHead>
                   <TableHead className="text-right w-[100px]">操作</TableHead>
                 </TableRow>
@@ -440,12 +439,6 @@ export function ExerciseManager() {
                     <TableCell className="font-medium text-xs">{ex.element}</TableCell>
                     <TableCell className="text-xs">{ex.category}</TableCell>
                     <TableCell className="font-bold text-primary">{ex.name}</TableCell>
-                    <TableCell>
-                      <span className="flex text-yellow-500 text-xs">
-                        {'★'.repeat(ex.intensity)}
-                        <span className="text-gray-300">{'★'.repeat(5 - ex.intensity)}</span>
-                      </span>
-                    </TableCell>
                     <TableCell className="hidden lg:table-cell text-muted-foreground truncate max-w-[200px] text-xs">{ex.points}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
@@ -487,10 +480,6 @@ export function ExerciseManager() {
                       <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                         {ex.category}
                       </span>
-                   </div>
-                   <div className="flex text-yellow-500 text-sm tracking-tighter">
-                      {'★'.repeat(ex.intensity)}
-                      <span className="text-muted/30">{'★'.repeat(5-ex.intensity)}</span>
                    </div>
                  </div>
                  

@@ -47,7 +47,7 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
 
   const handleCopy = () => {
     if (items.length === 0) return;
-    const text = items.map(i => `${i.time} ${i.exercise.element} - ${i.exercise.name} (${i.exercise.intensity}★)`).join('\n');
+    const text = items.map(i => `${i.time} ${i.exercise.element} - ${i.exercise.name}`).join('\n');
     navigator.clipboard.writeText(text);
     toast({ title: "コピーしました", description: "クリップボードにメニューをコピーしました。" });
   };
@@ -173,8 +173,6 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
                    <SelectItem value="generated">生成順</SelectItem>
                    <SelectItem value="element">要素順 (ブロック)</SelectItem>
                    <SelectItem value="category">分類順</SelectItem>
-                   <SelectItem value="intensity_asc">強度順 (低→高)</SelectItem>
-                   <SelectItem value="intensity_desc">強度順 (高→低)</SelectItem>
                  </SelectContent>
                </Select>
              </div>
@@ -227,7 +225,6 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
                     <TableHead className="w-[120px]">要素</TableHead>
                     <TableHead className="w-[100px] hidden lg:table-cell print:table-cell">分類</TableHead>
                     <TableHead className="font-bold text-primary">種目名</TableHead>
-                    <TableHead className="w-[80px]">強度</TableHead>
                     <TableHead className="hidden lg:table-cell print:table-cell">ポイント</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -265,10 +262,6 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
                              </span>
                            )}
                          </div>
-                         <div className="flex text-yellow-500 text-sm tracking-tighter">
-                            {'★'.repeat(item.exercise.intensity)}
-                            <span className="text-muted/30">{'★'.repeat(5-item.exercise.intensity)}</span>
-                         </div>
                        </div>
                        
                        <h3 className="font-bold text-lg mb-1">{item.exercise.name}</h3>
@@ -300,9 +293,6 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
                  </span>
                  <span className="text-xs font-normal px-2 py-1 bg-muted rounded-full text-muted-foreground">
                    {selectedExercise?.category}
-                 </span>
-                 <span className="text-xs font-bold text-yellow-500 ml-auto">
-                   {'★'.repeat(selectedExercise?.intensity || 0)}
                  </span>
                </div>
                <span className="text-xl font-bold text-primary leading-tight">
@@ -364,9 +354,6 @@ function MenuRow({ item, onClick }: { item: GeneratedMenuItem, onClick: () => vo
             {item.exercise.points}
           </div>
         )}
-      </TableCell>
-      <TableCell>
-        <span className="text-yellow-500 text-xs">{'★'.repeat(item.exercise.intensity)}</span>
       </TableCell>
       <TableCell className="text-sm text-muted-foreground hidden lg:table-cell print:table-cell">
         {item.exercise.points}

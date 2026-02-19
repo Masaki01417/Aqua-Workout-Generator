@@ -191,7 +191,6 @@ export default function History() {
                                 <TableRow>
                                     <TableHead className="w-[40px]">#</TableHead>
                                     <TableHead>種目</TableHead>
-                                    <TableHead className="w-[60px]">強度</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -202,7 +201,6 @@ export default function History() {
                                             <div className="font-medium text-sm">{item.exercise.name}</div>
                                             <div className="text-xs text-muted-foreground">{item.exercise.element} / {item.exercise.category}</div>
                                         </TableCell>
-                                        <TableCell className="text-yellow-500 text-xs">{'★'.repeat(item.exercise.intensity)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
