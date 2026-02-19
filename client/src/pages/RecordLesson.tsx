@@ -115,7 +115,7 @@ export default function RecordLesson() {
     if (draft) {
       // Small delay to ensure UI is ready
       setTimeout(() => {
-          if (confirm("前回作成中の下書きがあります。復元しますか？")) {
+          if (confirm("作成中の下書きがあります。\n\n復元しますか？（キャンセルを押すと破棄されます）")) {
             try {
               const d = JSON.parse(draft);
               setDate(normalizeDate(d.date));
@@ -126,28 +126,26 @@ export default function RecordLesson() {
               setMode(d.mode || 'random');
               setMaxIntensity(d.maxIntensity || '5');
               setSelectedExercises(d.selectedExercises || []);
+              toast({ title: "下書きを復元しました" });
             } catch (e) {
               console.error("Draft restore failed", e);
+              localStorage.removeItem(DRAFT_KEY);
             }
           } else {
             localStorage.removeItem(DRAFT_KEY);
+            toast({ title: "下書きを破棄しました" });
           }
       }, 100);
     }
   }, [isEditMode]);
 
-  // Auto-Save Draft
-  useEffect(() => {
-    if (!isEditMode) {
-      const timer = setTimeout(() => {
-        const draftData = {
-          date, title, notes, participants, duration, mode, maxIntensity, selectedExercises
-        };
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [date, title, notes, participants, duration, mode, maxIntensity, selectedExercises, isEditMode]);
+  const handleSaveDraft = () => {
+    const draftData = {
+      date, title, notes, participants, duration, mode, maxIntensity, selectedExercises
+    };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+    toast({ title: "下書き保存完了", description: "次回作成時に復元できます" });
+  };
 
 
   const filteredExercises = useMemo(() => {
@@ -441,12 +439,17 @@ export default function RecordLesson() {
         </Card>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t flex justify-center z-50 gap-4">
-         <Button variant="outline" size="lg" className="flex-1 max-w-xs" onClick={handleCancel}>
+      <div className="fixed bottom-0 left-0 right-0 p-3 bg-background border-t flex justify-between gap-2 z-50 safe-area-inset-bottom">
+         <Button variant="ghost" className="flex-1 px-2 text-xs sm:text-sm" onClick={handleCancel}>
             キャンセル
          </Button>
-         <Button size="lg" className="flex-1 max-w-xs shadow-lg" onClick={handleSave}>
-           <Save className="mr-2 h-5 w-5" /> {isEditMode ? '更新する' : '記録を保存'}
+         {!isEditMode && (
+             <Button variant="outline" className="flex-1 px-2 text-xs sm:text-sm border-dashed" onClick={handleSaveDraft}>
+                下書き保存
+             </Button>
+         )}
+         <Button className="flex-[2] px-4 shadow-lg text-xs sm:text-sm" onClick={handleSave}>
+           <Save className="mr-2 h-4 w-4" /> {isEditMode ? '更新' : '保存'}
          </Button>
       </div>
 
