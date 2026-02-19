@@ -196,7 +196,99 @@ export function generateMenu(
   }
 
   // --- FINALIZE ---
-  const finalExercises = [...introItems, ...mainSelection];
+  let finalExercises = [...introItems, ...mainSelection];
+
+  // --- CONFIGURATION SORTING ---
+  // Apply sorting based on configuration mode
+  // Important: Intro items (Basic Movement) must stay at the top.
+  // The 'introItems' array contains them. 'mainSelection' contains the rest.
+  // We sort 'mainSelection' according to the rules, then append to 'introItems'.
+  
+  if (settings.configurationMode === 'mountain') {
+      // Mountain Order:
+      // 1) Basic Movement (Intro) - handled by introItems
+      // 2) Muscle (Upper/Lower/Resistance/Mitt/Dumbbell/Noodle?) -> Let's group Muscle types
+      // 3) Aerobic (Peak) - Aerobic/Resistance(Speed)
+      // 4) Core
+      // 5) Balance / Brain / Combination
+      // 6) Breathing / Fingers / Etc.
+      
+      // Define priority map (Lower number = Earlier)
+      const mountainPriority: Record<string, number> = {
+          "基本移動": 0, // Should not be in mainSelection, but just in case
+          "上半身（筋刺激）": 10,
+          "下半身（筋刺激）": 11,
+          "水中ダンベル": 12,
+          "ミット": 13,
+          "定位置トレーニング": 14, // Assuming Muscle/Core mix, put early
+          
+          "有酸素": 20, // Peak
+          "抵抗操作": 21, // Often high intensity
+          
+          "体幹": 30,
+          
+          "バランス": 40,
+          "ヌードル": 41,
+          "脳トレ": 42,
+          "コンビネーション": 43,
+          "指・神経刺激": 44,
+          
+          "呼吸系": 50,
+          "整理体操": 99
+      };
+      
+      mainSelection.sort((a, b) => {
+          const pA = mountainPriority[a.element] ?? 45; // Default to 'Others' before breathing
+          const pB = mountainPriority[b.element] ?? 45;
+          return pA - pB;
+      });
+      
+  } else {
+      // Standard (王道) Order (Default):
+      // 1) Basic Movement (Intro)
+      // 2) Upper Body
+      // 3) Lower Body
+      // 4) Core
+      // 5) Aerobic
+      // 6) Balance
+      // 7) Brain
+      // 8) Breathing
+      
+      const standardPriority: Record<string, number> = {
+          "基本移動": 0,
+          "上半身（筋刺激）": 10,
+          "水中ダンベル": 11,
+          "ミット": 12,
+          
+          "下半身（筋刺激）": 20,
+          
+          "体幹": 30,
+          "定位置トレーニング": 31,
+          
+          "有酸素": 40,
+          "抵抗操作": 41,
+          
+          "バランス": 50,
+          "ヌードル": 51,
+          
+          "脳トレ": 60,
+          "コンビネーション": 61,
+          "指・神経刺激": 62,
+          
+          "呼吸系": 70,
+          "整理体操": 99
+      };
+
+      mainSelection.sort((a, b) => {
+          const pA = standardPriority[a.element] ?? 65; // Default to 'Others' before breathing
+          const pB = standardPriority[b.element] ?? 65;
+          return pA - pB;
+      });
+  }
+
+  // Re-combine
+  finalExercises = [...introItems, ...mainSelection];
+
   return buildResult(finalExercises, settings);
 }
 

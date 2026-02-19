@@ -77,6 +77,19 @@ export function GeneratorSettings() {
               onChange={(e) => setSettings({...settings, totalCount: parseInt(e.target.value) || 1})}
             />
           </div>
+          <div className="space-y-2">
+             <Label>構成パターン</Label>
+             <Tabs 
+               value={settings.configurationMode || 'standard'} 
+               onValueChange={(v: any) => setSettings({...settings, configurationMode: v})}
+               className="w-full"
+             >
+               <TabsList className="grid w-full grid-cols-2">
+                 <TabsTrigger value="standard">王道 (デフォルト)</TabsTrigger>
+                 <TabsTrigger value="mountain">山型</TabsTrigger>
+               </TabsList>
+             </Tabs>
+          </div>
         </div>
 
         {/* Elements Selection */}

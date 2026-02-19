@@ -14,6 +14,7 @@ export interface Exercise {
 }
 
 export type GenerationMode = 'random' | 'balance' | 'template';
+export type ConfigurationMode = 'standard' | 'mountain';
 
 export interface ElementRequirement {
   element: ExerciseElement;
@@ -44,6 +45,7 @@ export interface GenerationSettings {
   maxIntensity: ExerciseIntensity;
   totalCount: number;
   mode: GenerationMode;
+  configurationMode: ConfigurationMode; // New field
   selectedElements: ExerciseElement[];
   balanceRequirements: Record<string, number>; // Element -> minCount
   templateSteps: TemplateStep[];
@@ -165,6 +167,7 @@ export const DEFAULT_SETTINGS: GenerationSettings = {
   maxIntensity: 5,
   totalCount: 12,
   mode: 'random',
+  configurationMode: 'standard',
   selectedElements: [...DEFAULT_ELEMENTS],
   balanceRequirements: Object.fromEntries(DEFAULT_ELEMENTS.map(e => [e, 0])),
   templateSteps: []
