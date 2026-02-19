@@ -622,49 +622,48 @@ export function ExerciseManager() {
           </div>
 
            {/* Mobile Card View */}
-           <div className="md:hidden p-4 space-y-3">
-             {paginatedExercises.map((ex) => (
-               <div 
-                  key={ex.id}
-                  className="bg-card border rounded-lg p-4 shadow-sm active:scale-[0.99] transition-transform"
-                  onClick={(e) => handleDetailOpen(ex, e as any)}
-               >
-                 <div className="flex justify-between items-start mb-2">
-                   <div className="flex gap-2 flex-wrap items-center">
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="h-6 w-6 p-0 mr-1"
-                        onClick={(e) => { e.stopPropagation(); toggleFavorite(ex.id); }}
-                      >
-                         <Star className={`h-4 w-4 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
-                      </Button>
-                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                        {ex.lessonType || '通常'}
-                      </span>
-                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                        {ex.element}
-                      </span>
-                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                        {ex.category}
-                      </span>
-                   </div>
-                 </div>
-                 
-                 <h3 className="font-bold text-lg mb-1">{ex.name}</h3>
-                 <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{ex.points}</p>
-                 
-                 <div className="flex justify-end gap-2 border-t pt-2">
-                    <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleOpen(ex); }}>
-                      <Edit className="h-4 w-4 mr-1" /> 編集
-                    </Button>
-                    <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); deleteExercise(ex.id); }}>
-                      <Trash2 className="h-4 w-4 mr-1" /> 削除
-                    </Button>
-                 </div>
-               </div>
-             ))}
-           </div>
+          <div className="md:hidden p-4 space-y-3">
+            {paginatedExercises.map((ex) => (
+              <div 
+                 key={ex.id}
+                 className="bg-card border rounded-lg p-4 shadow-sm active:scale-[0.99] transition-transform cursor-pointer"
+                 onClick={(e) => handleDetailOpen(ex, e as any)}
+              >
+                {/* 1. Badges Row */}
+                <div className="flex gap-2 flex-wrap items-center mb-3">
+                   <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                     {ex.lessonType || '通常'}
+                   </span>
+                   <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                     {ex.element}
+                   </span>
+                   <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                     {ex.category}
+                   </span>
+                   <Button 
+                     variant="ghost" 
+                     size="sm" 
+                     className="h-6 w-6 p-0 ml-auto"
+                     onClick={(e) => { e.stopPropagation(); toggleFavorite(ex.id); }}
+                   >
+                      <Star className={`h-4 w-4 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
+                   </Button>
+                </div>
+                
+                {/* 2. Name Row */}
+                <h3 className="font-bold text-lg mb-2 leading-tight text-foreground">{ex.name}</h3>
+                
+                {/* 3. Points/Description Row */}
+                <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                  <span className="font-medium text-foreground/80 mr-1">Pt.</span>
+                  {ex.points || ex.description}
+                </p>
+                
+                {/* Hidden actions accessible via Detail Modal or long press? For now keeping them minimal or hidden to encourage Detail View */}
+                {/* User asked to keep it simple and tappable. Editing can be done in detail modal. */}
+              </div>
+            ))}
+          </div>
         </div>
       </CardContent>
 
@@ -825,58 +824,86 @@ export function ExerciseManager() {
 
       {/* Detail View Dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="p-6 pb-2">
-            <DialogTitle className="flex flex-col gap-2">
+        <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden rounded-xl">
+          <DialogHeader className="p-6 pb-4 border-b shrink-0 bg-card z-10">
+            <DialogTitle className="flex flex-col gap-3 text-left">
                <div className="flex items-center gap-2 flex-wrap">
-                 <span className="text-xs font-normal px-2 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full">
+                 <span className="text-xs font-normal px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-md">
                    {selectedExercise?.lessonType || '通常'}
                  </span>
-                 <span className="text-xs font-normal px-2 py-1 bg-primary/10 text-primary rounded-full">
+                 <span className="text-xs font-normal px-2.5 py-1 bg-primary/10 text-primary rounded-md border border-primary/20">
                    {selectedExercise?.element}
                  </span>
-                 <span className="text-xs font-normal px-2 py-1 bg-muted rounded-full text-muted-foreground">
+                 <span className="text-xs font-normal px-2.5 py-1 bg-muted text-muted-foreground rounded-md border">
                    {selectedExercise?.category}
                  </span>
-                 <span className="text-xs font-bold text-yellow-500 ml-auto">
+                 <span className="text-sm font-bold text-yellow-500 ml-auto tracking-widest">
                    {'★'.repeat(selectedExercise?.intensity || 0)}
                  </span>
                </div>
-               <span className="text-xl font-bold text-primary leading-tight">
+               <span className="text-2xl font-bold text-foreground leading-snug">
                  {selectedExercise?.name}
                </span>
             </DialogTitle>
             <DialogDescription className="hidden">Exercise Details</DialogDescription>
           </DialogHeader>
           
-          <ScrollArea className="flex-1 px-6 py-2">
-            <div className="space-y-6 pb-6">
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
-                <h4 className="font-bold text-blue-800 mb-2 flex items-center">
-                  <span className="mr-2">💡</span> ポイント
+          <ScrollArea className="flex-1 w-full">
+            <div className="px-6 py-6 space-y-8">
+              {/* Points Section */}
+              <div className="bg-blue-50/80 p-5 rounded-xl border border-blue-100 shadow-sm">
+                <h4 className="font-bold text-blue-800 mb-2 flex items-center text-sm uppercase tracking-wide">
+                  <span className="mr-2 text-lg">💡</span> ポイント
                 </h4>
-                <p className="text-blue-900 leading-relaxed font-medium">
+                <p className="text-blue-900 leading-relaxed font-medium text-base">
                   {selectedExercise?.points || 'なし'}
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <h4 className="font-bold border-b pb-2 text-lg">説明・やり方</h4>
+              {/* Description Section (Always show if exists) */}
+              {selectedExercise?.description && (
+                <div className="space-y-2">
+                  <h4 className="font-bold text-lg text-foreground/80 flex items-center gap-2">
+                    <span className="w-1 h-6 bg-primary rounded-full"></span>
+                    説明
+                  </h4>
+                  <p className="text-muted-foreground leading-relaxed pl-3">
+                    {selectedExercise.description}
+                  </p>
+                </div>
+              )}
+
+              {/* Method Section (Detailed Method) */}
+              <div className="space-y-3">
+                <h4 className="font-bold text-lg text-foreground/80 flex items-center gap-2">
+                  <span className="w-1 h-6 bg-green-500 rounded-full"></span>
+                  やり方・詳細
+                </h4>
                 {selectedExercise?.method ? (
-                  <p className="whitespace-pre-wrap leading-relaxed text-foreground/90">
+                  <p className="whitespace-pre-wrap leading-relaxed text-foreground text-base pl-3">
                     {selectedExercise.method}
                   </p>
                 ) : (
-                  <p className="text-muted-foreground leading-relaxed">
-                    {selectedExercise?.description || '説明はありません'}
-                  </p>
+                   <p className="text-muted-foreground italic pl-3">
+                     詳細なやり方の記述はありません。
+                   </p>
                 )}
               </div>
             </div>
           </ScrollArea>
           
-          <div className="p-4 border-t bg-muted/10">
-            <Button className="w-full" onClick={() => setDetailOpen(false)}>閉じる</Button>
+          <div className="p-4 border-t bg-muted/10 shrink-0 flex gap-3">
+            <Button 
+              variant="outline" 
+              className="flex-1" 
+              onClick={() => {
+                setDetailOpen(false);
+                if (selectedExercise) handleOpen(selectedExercise);
+              }}
+            >
+              <Edit className="h-4 w-4 mr-2" /> 編集
+            </Button>
+            <Button className="flex-1" onClick={() => setDetailOpen(false)}>閉じる</Button>
           </div>
         </DialogContent>
       </Dialog>
