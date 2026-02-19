@@ -71,22 +71,55 @@ export function generateMenu(
   };
 
   // --- 1. PREPARE POOLS ---
+  
+  // 0. Filter by Lesson Type first
+  // If '通常' (Standard), exclude exercises marked as 'ミット', 'ヌードル', 'ダンベル', '定位置'.
+  // But wait, '通常' should mostly be Walking/Aerobics/Bodyweight.
+  // If 'ミット', include exercises marked as 'ミット' AND general ones? Or ONLY Mitts?
+  // User says: "If Mitts selected, generate candidates ONLY from Mitt materials". 
+  // "If Standard, generate candidates ONLY from Standard materials".
+  
+  // Note: Most old exercises don't have lessonType field.
+  // We need to infer '通常' if lessonType is undefined.
+  
+  const currentLessonType = settings.lessonType || '通常';
+  
+  const typeFilteredExercises = exercises.filter(ex => {
+      // If exercise has a specific lessonType, it MUST match the setting.
+      if (ex.lessonType && ex.lessonType !== currentLessonType) {
+          return false;
+      }
+      
+      // If exercise has NO lessonType (undefined):
+      // - It is considered '通常' (Standard).
+      // - So if setting is '通常', include it.
+      // - If setting is 'ミット', exclude it (User: "Use ONLY Mitt materials").
+      if (!ex.lessonType) {
+          return currentLessonType === '通常';
+      }
+      
+      return true; // Match
+  });
+  
   // Warm-up Pool: Basic Movement ("基本移動")
+  // Note: Even in Mitt class, do we do Basic Movement warmup?
+  // Usually yes, but user said "Only from Mitt materials".
+  // Let's assume WarmUp (Basic Movement) is UNIVERSAL if available in the filtered set.
+  // BUT if we filtered strictly above, "基本移動" exercises (which are usually '通常') might be gone if mode is 'ミット'.
+  // If the user wants strictly ONLY Mitt exercises, then WarmUp might also need to be Mitt-based or skipped.
+  // Let's check if '基本移動' exists in the filtered set.
+  
   const warmUpElement = "基本移動";
-  const warmUpCandidates = exercises.filter(ex => ex.element === warmUpElement);
+  const warmUpCandidates = typeFilteredExercises.filter(ex => ex.element === warmUpElement);
 
   // Cool-down Pool: Cool-down ("クールダウン")
   const coolDownElement = "クールダウン";
-  const coolDownCandidates = exercises.filter(ex => ex.element === coolDownElement || ex.category === "整理体操"); 
-  // Note: "整理体操" category might include old cooldowns, but user said "element=クールダウン" or "category=クールダウン".
-  // Let's filter strictly by element if possible, or fallback.
-  // In types.ts I added items with element="クールダウン".
-  const strictCoolDownCandidates = exercises.filter(ex => ex.element === coolDownElement);
-  // Use strict if available, otherwise fallback to category "整理体操" but exclude Stretch/Prep if they exist in DB as exercises (they shouldn't, they are fixed consts)
+  // Same logic for CoolDown
+  const strictCoolDownCandidates = typeFilteredExercises.filter(ex => ex.element === coolDownElement);
 
   // Main Pool: EVERYTHING ELSE
   // Exclude Basic Movement and Cool-down
-  const mainCandidates = exercises.filter(ex => 
+  const mainCandidates = typeFilteredExercises.filter(ex => 
       ex.element !== warmUpElement && 
       ex.element !== coolDownElement &&
       settings.selectedElements.includes(ex.element) && // Only user-selected elements

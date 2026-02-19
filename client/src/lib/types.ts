@@ -1,6 +1,7 @@
 export type ExerciseElement = string;
 export type ExerciseCategory = string;
 export type ExerciseIntensity = number; // 1-5
+export type LessonType = '通常' | 'ミット' | '定位置' | 'ヌードル' | 'ダンベル';
 
 export interface Exercise {
   id: string;
@@ -11,6 +12,7 @@ export interface Exercise {
   intensity: ExerciseIntensity;
   description: string;
   method?: string; // New field for detailed method
+  lessonType?: LessonType; // New field
 }
 
 export type GenerationMode = 'random' | 'balance' | 'template';
@@ -39,13 +41,15 @@ export interface LessonRecord {
   notes: string;
   participants?: number;
   durationMinutes: number;
+  lessonType?: LessonType; // New field
 }
 
 export interface GenerationSettings {
   maxIntensity: ExerciseIntensity;
   totalCount: number;
   mode: GenerationMode;
-  configurationMode: ConfigurationMode; // New field
+  configurationMode: ConfigurationMode;
+  lessonType: LessonType; // New field
   selectedElements: ExerciseElement[];
   balanceRequirements: Record<string, number>; // Element -> minCount
   templateSteps: TemplateStep[];
@@ -67,6 +71,8 @@ export const DEFAULT_ELEMENTS = [
   "関節可動域",
   "コンビネーション"
 ];
+
+export const LESSON_TYPES: LessonType[] = ['通常', 'ミット', '定位置', 'ヌードル', 'ダンベル'];
 
 // Helper to normalize element names (e.g. for imports)
 export function normalizeElement(element: string): string {
@@ -114,27 +120,27 @@ export const INITIAL_EXERCISES: Exercise[] = [
   { id: 'b-1', element: 'バランス', category: '静止', name: '片足立ち（フラミンゴ）', points: '軸足を安定', intensity: 2, description: '片足で立ち、もう一方の足を軸足に添えてバランスをキープ。' },
   { id: 'b-2', element: 'バランス', category: '移動', name: 'タンデムウォーク', points: '一直線上を歩く', intensity: 2, description: '綱渡りのように、踵とつま先を一直線につけて歩きます。' },
   { id: 'b-3', element: 'バランス', category: '動的', name: 'スケーティング', points: '重心移動', intensity: 3, description: 'スピードスケートのように体を斜め前に滑らせるように移動。' },
-  { id: 'noodle-1', element: 'バランス', category: 'ヌードル', name: 'ヌードル跨ぎ', points: '浮力制御', intensity: 3, description: 'ヌードルに跨り、バランスを取りながら自転車漕ぎをします。' }, // Moved from Noodle
+  { id: 'noodle-1', element: 'バランス', category: 'ヌードル', name: 'ヌードル跨ぎ', points: '浮力制御', intensity: 3, description: 'ヌードルに跨り、バランスを取りながら自転車漕ぎをします。', lessonType: 'ヌードル' }, // LessonType: Noodle
 
   // --- 上半身（筋刺激） (Upper Body) ---
   { id: 'u-1', element: '上半身（筋刺激）', category: '腕・肩', name: 'ダブルアームプル', points: '水をかく', intensity: 3, description: '両手で同時に水を後ろへかき、進みます。' },
   { id: 'u-2', element: '上半身（筋刺激）', category: '胸・背中', name: 'ブレストアーム（平泳ぎ手）', points: '大きく円を描く', intensity: 2, description: '平泳ぎの手の動きで、胸と背中を使います。' },
   { id: 'u-3', element: '上半身（筋刺激）', category: '肩', name: 'ショルダープレスウォーク', points: '頭上へ押す', intensity: 3, description: '手のひらを上に向け、水を持ち上げるように腕を伸ばします。' },
   { id: 'u-4', element: '上半身（筋刺激）', category: '腕', name: 'バイセプスカールウォーク', points: '力こぶを作る', intensity: 2, description: '手のひらを上に向け、肘を曲げて水をすくい上げます。' },
-  { id: 'mitt-1', element: '上半身（筋刺激）', category: 'ミット', name: 'ミットプッシュ', points: '水を重く捉える', intensity: 4, description: 'アクアミットを装着し、水を強く押します。' }, // Moved from Mitt
-  { id: 'dumb-1', element: '上半身（筋刺激）', category: 'ダンベル', name: 'ダンベルアームカール', points: '浮力に抗う', intensity: 4, description: '水中ダンベルを沈めながら、腕の曲げ伸ばしを行います。' }, // Moved from Dumbbell
+  { id: 'mitt-1', element: '上半身（筋刺激）', category: 'ミット', name: 'ミットプッシュ', points: '水を重く捉える', intensity: 4, description: 'アクアミットを装着し、水を強く押します。', lessonType: 'ミット' }, // LessonType: Mitt
+  { id: 'dumb-1', element: '上半身（筋刺激）', category: 'ダンベル', name: 'ダンベルアームカール', points: '浮力に抗う', intensity: 4, description: '水中ダンベルを沈めながら、腕の曲げ伸ばしを行います。', lessonType: 'ダンベル' }, // LessonType: Dumbbell
 
   // --- 下半身（筋刺激） (Lower Body) ---
   { id: 'l-1', element: '下半身（筋刺激）', category: '太もも', name: 'ランジウォーク', points: '深く沈む', intensity: 4, description: '一歩踏み出すごとに腰を落とし、太ももに負荷をかけます。' },
   { id: 'l-2', element: '下半身（筋刺激）', category: 'お尻', name: 'バックキックウォーク', points: 'お尻を締める', intensity: 3, description: '脚を後ろに蹴り上げながら歩き、大臀筋を刺激します。' },
   { id: 'l-3', element: '下半身（筋刺激）', category: '内転筋', name: 'クロスウォーク', points: '脚を交差', intensity: 3, description: '脚を前でクロスさせながら歩き、内ももを刺激します。' },
-  { id: 'stat-1', element: '下半身（筋刺激）', category: '脚', name: 'その場足踏み', points: '腿上げ', intensity: 2, description: '移動せず、その場で高く腿を上げます。' }, // Moved from Stationary
+  { id: 'stat-1', element: '下半身（筋刺激）', category: '脚', name: 'その場足踏み', points: '腿上げ', intensity: 2, description: '移動せず、その場で高く腿を上げます。', lessonType: '定位置' }, // LessonType: Stationary
 
   // --- 体幹 (Core) ---
   { id: 'core-1', element: '体幹', category: '腹筋', name: 'ツイストウォーク', points: 'ウエストを絞る', intensity: 3, description: '一歩ごとに上半身を左右に大きく捻ります。' },
-  { id: 'core-2', element: '体幹', category: '腹筋', name: 'ハイニーマーチ（その場）', points: 'お腹を引き上げる', intensity: 4, description: 'その場で膝を高く引き上げ、腹筋下部を意識します。' },
+  { id: 'core-2', element: '体幹', category: '腹筋', name: 'ハイニーマーチ（その場）', points: 'お腹を引き上げる', intensity: 4, description: 'その場で膝を高く引き上げ、腹筋下部を意識します。', lessonType: '定位置' }, // Stationary could be here too
   { id: 'core-3', element: '体幹', category: '側屈', name: 'サイドベンドウォーク', points: '体側を伸ばす', intensity: 2, description: '歩きながら上体を左右に傾け、脇腹を伸縮させます。' },
-  { id: 'stat-2', element: '体幹', category: '体幹', name: '壁つかまりプランク', points: '体一直線', intensity: 3, description: '壁につかまり、体を浮かせて一直線に保ちます。' }, // Moved from Stationary
+  { id: 'stat-2', element: '体幹', category: '体幹', name: '壁つかまりプランク', points: '体一直線', intensity: 3, description: '壁につかまり、体を浮かせて一直線に保ちます。', lessonType: '定位置' }, // LessonType: Stationary
 
   // --- 有酸素 (Aerobic) ---
   { id: 'aero-1', element: '有酸素', category: '全身持久力', name: 'ジョギング', points: 'リズミカルに', intensity: 4, description: '水中での軽いランニング動作。腕もしっかり振ります。' },
@@ -142,7 +148,7 @@ export const INITIAL_EXERCISES: Exercise[] = [
   { id: 'aero-3', element: '有酸素', category: 'ジャンプ', name: 'ケンケン（片足ジャンプ）', points: '軽く弾む', intensity: 5, description: '片足でホップしながら進みます。' },
   { id: 'l-4', element: '有酸素', category: 'ふくらはぎ', name: 'ジャンプ動作（小）', points: '足首を使う', intensity: 4, description: '小さく連続ジャンプしながら前進します。' },
   { id: 'resis-2', element: '有酸素', category: 'スピード', name: 'ダッシュ＆ストップ', points: '急激に動く', intensity: 5, description: '数歩ダッシュして急停止し、水の慣性抵抗を感じます。' },
-  { id: 'resis-3', element: '有酸素', category: '回転', name: 'スピニング', points: '軸を保つ', intensity: 4, description: 'その場で回転し、水の渦を作ります。' }, // Moved from Stationary/Resistance
+  { id: 'resis-3', element: '有酸素', category: '回転', name: 'スピニング', points: '軸を保つ', intensity: 4, description: 'その場で回転し、水の渦を作ります。', lessonType: '定位置' }, // LessonType: Stationary
 
   // --- 脳トレ (Brain Training) ---
   { id: 'br-1', element: '脳トレ', category: 'マルチタスク', name: '後出しジャンケン', points: '考えながら', intensity: 2, description: 'インストラクターの手に対して「負ける」手を出しながら歩きます。' },
@@ -168,6 +174,7 @@ export const DEFAULT_SETTINGS: GenerationSettings = {
   totalCount: 12,
   mode: 'random',
   configurationMode: 'standard',
+  lessonType: '通常', // Default
   selectedElements: [...DEFAULT_ELEMENTS],
   balanceRequirements: Object.fromEntries(DEFAULT_ELEMENTS.map(e => [e, 0])),
   templateSteps: []

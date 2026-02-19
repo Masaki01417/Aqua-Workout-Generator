@@ -1,5 +1,5 @@
 import { useApp } from '@/lib/StoreContext';
-import { DEFAULT_ELEMENTS } from '@/lib/types';
+import { DEFAULT_ELEMENTS, LESSON_TYPES, LessonType } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Plus, Trash2, AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useState, useEffect } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function GeneratorSettings() {
   const { settings, setSettings } = useApp();
@@ -66,6 +67,24 @@ export function GeneratorSettings() {
         <CardDescription>メニュー生成のルールを設定します</CardDescription>
       </CardHeader>
       <CardContent className="px-0 space-y-6">
+
+        {/* Lesson Type Selection */}
+        <div className="space-y-2">
+            <Label>レッスン種別</Label>
+            <Select 
+                value={settings.lessonType || '通常'} 
+                onValueChange={(v: LessonType) => setSettings({...settings, lessonType: v})}
+            >
+                <SelectTrigger className="w-full">
+                    <SelectValue placeholder="種別を選択" />
+                </SelectTrigger>
+                <SelectContent>
+                    {LESSON_TYPES.map(type => (
+                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
         
         {/* Basic Settings */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
