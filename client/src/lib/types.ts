@@ -5,14 +5,14 @@ export type LessonType = '通常' | 'ミット' | '定位置' | 'ヌードル' |
 
 export interface Exercise {
   id: string;
-  element: ExerciseElement;
-  category: ExerciseCategory;
+  element: ExerciseElement; // Main Category (主軸カテゴリー)
+  category: ExerciseCategory; // Sub Category (サブ表記) - Renamed in UI, keep key for compatibility
   name: string;
   points: string;
   intensity: ExerciseIntensity;
   description: string;
-  method?: string; // New field for detailed method
-  lessonType?: LessonType; // New field
+  method?: string; 
+  lessonType?: LessonType; 
 }
 
 export type GenerationMode = 'random' | 'balance' | 'template';
