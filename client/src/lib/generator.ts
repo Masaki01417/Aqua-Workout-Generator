@@ -29,25 +29,7 @@ export function generateMenu(
   settings: GenerationSettings
 ): { success: boolean; items: GeneratedMenuItem[]; error?: string } {
   
-  // 1. Filter candidates
-  // Ensure we STRICTLY filter by selected elements first
-  const candidates = exercises.filter(ex => 
-    settings.selectedElements.includes(ex.element) &&
-    ex.intensity <= settings.maxIntensity &&
-    ex.intensity >= 1
-  );
-
-  if (candidates.length < settings.totalCount) {
-    return { 
-      success: false, 
-      items: [], 
-      error: `候補が足りません。条件に合う種目は ${candidates.length} 件ですが、${settings.totalCount} 件必要です。` 
-    };
-  }
-
-  let selectedExercises: Exercise[] = [];
-
-  // Shuffle candidates helper
+  // Helper for shuffling
   const shuffle = <T>(array: T[]) => {
     const newArray = [...array];
     for (let i = newArray.length - 1; i > 0; i--) {
@@ -57,157 +39,170 @@ export function generateMenu(
     return newArray;
   };
 
-  const shuffledCandidates = shuffle(candidates);
+  // 1. Filter candidates based on settings (General Filter)
+  let allCandidates = exercises.filter(ex => 
+    settings.selectedElements.includes(ex.element) &&
+    ex.intensity <= settings.maxIntensity &&
+    ex.intensity >= 1
+  );
+
+  // --- INTRO LOGIC (Fixed 2 Basic Movements) ---
+  const introElement = "基本移動";
+  const introMaxCount = 2;
+  let introItems: Exercise[] = [];
+
+  // Determine if we need to pick intro items
+  if (settings.selectedElements.includes(introElement)) {
+      const introCandidates = allCandidates.filter(ex => ex.element === introElement);
+      
+      // Shuffle and pick up to 2
+      introItems = shuffle(introCandidates).slice(0, introMaxCount);
+      
+      // Note: If introCandidates.length < 2, we just take what we have (0 or 1).
+      // User Requirement: "Even if insufficient, fill the rest with normal generation"
+  }
+
+  // --- PREPARE FOR REMAINING SLOTS ---
+  // The rest of the menu MUST NOT contain "基本移動"
+  // So we exclude "基本移動" from candidates and from the settings used for calculation
+  const remainingCandidates = allCandidates.filter(ex => ex.element !== introElement);
+  
+  // Calculate how many more we need
+  const totalNeeded = settings.totalCount;
+  const currentCount = introItems.length;
+  const remainingNeeded = totalNeeded - currentCount;
+
+  if (remainingNeeded <= 0) {
+      // If intro filled everything (unlikely unless totalCount is very small), just return
+      const finalSelection = introItems.slice(0, totalNeeded);
+       return buildResult(finalSelection, settings);
+  }
+
+  // Create a modified settings object for the strategy to use
+  // We remove '基本移動' from selectedElements so strategies don't try to pick it
+  const remainingSettings = {
+      ...settings,
+      totalCount: remainingNeeded,
+      selectedElements: settings.selectedElements.filter(e => e !== introElement)
+  };
+
+  // Prepare the pool for strategies (already filtered by element/intensity)
+  // We shuffle them for random selection
+  let pool = shuffle(remainingCandidates);
+  let mainSelection: Exercise[] = [];
+  let error: string | undefined;
+
+  // --- STRATEGY EXECUTION ---
 
   if (settings.mode === 'random') {
-    // 2025-02-19: Rule update - "基本移動" should be prioritized as introduction (2 items) if available/selected
-    // If "基本移動" is selected, we try to pick 2 unique ones and put them at the start.
-    
-    let introItems: Exercise[] = [];
-    const introElement = "基本移動";
-    const introCount = 2;
-
-    if (settings.selectedElements.includes(introElement)) {
-        // Find candidates for intro
-        const introCandidates = candidates.filter(ex => ex.element === introElement);
-        // Shuffle and pick 2
-        const pickedIntro = shuffle(introCandidates).slice(0, introCount);
-        introItems = pickedIntro;
-        
-        // Mark as used? 
-        // If we want them EXCLUSIVE (not appearing again), add to usedIds?
-        // Usually yes.
-        // Wait, "random" logic below shuffles everything. We need to handle this carefully.
-        // Strategy: 
-        // 1. Pick intro items.
-        // 2. Remove them from pool (or just pick others from remaining).
-        // 3. Fill the rest of (totalCount - introCount) from remaining candidates.
-        // 4. Combine: [Intro, ...Rest]
-        
-        // However, if introCandidates < 2, we just take what we have.
-    }
-    
-    // Remaining count needed
-    const remainingCount = settings.totalCount - introItems.length;
-    
-    // Filter out used intro items from candidates to avoid duplicates (unless we allow duplicates? "Unique" is usually preferred)
-    const introIds = new Set(introItems.map(i => i.id));
-    const remainingCandidates = shuffledCandidates.filter(ex => !introIds.has(ex.id));
-    
-    // Pick rest
-    const restItems = remainingCandidates.slice(0, remainingCount);
-    
-    // Combine (Intro first, then Rest shuffled? Or rest is already shuffled)
-    // Intro items should be at the START.
-    selectedExercises = [...introItems, ...restItems];
-    
-    // Note: If we don't shuffle selectedExercises again, intro stays at top.
-    // BUT the original code did: selectedExercises = shuffledCandidates.slice(0, settings.totalCount);
-    // And later: if (mode !== 'template') selectedExercises.sort(...)
-    // We need to prevent the final sort from mixing intro items if we want them fixed at start.
-    // See "FINALIZE" section below.
-
-  } 
-  else if (settings.mode === 'balance') {
-    const balanceSelection: Exercise[] = [];
-    const usedIds = new Set<string>();
-
-    // First pass: satisfy minimums
-    // Only iterate through elements that are actually SELECTED
-    for (const [element, minCount] of Object.entries(settings.balanceRequirements)) {
-      // Logic fix: Only respect minimums if the element is in the selected list
-      if (settings.selectedElements.includes(element) && minCount > 0) {
-        const elementCandidates = shuffledCandidates.filter(ex => ex.element === element);
-        if (elementCandidates.length < minCount) {
-          return { success: false, items: [], error: `要素「${element}」の候補不足です。必要数: ${minCount}, 候補数: ${elementCandidates.length}` };
-        }
-        
-        for(let i=0; i<minCount; i++) {
-          balanceSelection.push(elementCandidates[i]);
-          usedIds.add(elementCandidates[i].id);
-        }
+      // Just pick top N from shuffled pool
+      if (pool.length < remainingNeeded) {
+          return { success: false, items: [], error: `残り枠(${remainingNeeded}枠)を埋める候補が足りません。(候補: ${pool.length})` };
       }
-    }
+      mainSelection = pool.slice(0, remainingNeeded);
 
-    // Fill remaining spots
-    const remainingNeeded = settings.totalCount - balanceSelection.length;
-    if (remainingNeeded < 0) {
-       return { success: false, items: [], error: `最低数の合計(${balanceSelection.length})が総種目数(${settings.totalCount})を超えています。` };
-    }
+  } else if (settings.mode === 'balance') {
+      const balanceSelection: Exercise[] = [];
+      const usedIds = new Set<string>();
 
-    // Remaining candidates are already filtered by selectedElements at the very top (candidates variable)
-    const remainingCandidates = shuffledCandidates.filter(ex => !usedIds.has(ex.id));
-    
-    if (remainingCandidates.length < remainingNeeded) {
-       return { success: false, items: [], error: `残り枠を埋める候補が足りません。` };
-    }
+      // Satisfy minimums for NON-Intro elements
+      for (const [element, minCount] of Object.entries(settings.balanceRequirements)) {
+          // Skip if element is excluded (Intro) or not selected
+          if (!remainingSettings.selectedElements.includes(element) || minCount <= 0) continue;
 
-    // Combine
-    // If "基本移動" should be prioritized as Intro in Balance mode too:
-    const introElement = "基本移動";
-    const others = [...remainingCandidates.slice(0, remainingNeeded)];
-    let combined = [...balanceSelection, ...others];
-    
-    // Sort logic: Put "基本移動" first, then others shuffled?
-    // balanceSelection already has some order (by element iteration).
-    // others are random.
-    
-    if (settings.selectedElements.includes(introElement)) {
-        const intros = combined.filter(ex => ex.element === introElement);
-        const nonIntros = combined.filter(ex => ex.element !== introElement);
-        // Shuffle non-intros
-        nonIntros.sort(() => 0.5 - Math.random());
-        // Combine
-        selectedExercises = [...intros, ...nonIntros];
-    } else {
-        selectedExercises = shuffle(combined);
-    }
-  }
-  else if (settings.mode === 'template') {
-    const templateSelection: Exercise[] = [];
-    const usedIds = new Set<string>();
-
-    // First pass: Fill template slots
-    for (const step of settings.templateSteps) {
-      // Find a candidate for this element that hasn't been used
-      // Note: If template step element is NOT in selectedElements, we might have an issue
-      // Logic decision: Template overrides selected elements? Or respects them?
-      // User requirement: "Generated exercises ONLY come from Selected Elements"
-      // So if template asks for "Walking" but "Walking" is unchecked, it should fail or skip?
-      // "Balance" mode was specifically mentioned. Let's assume Template should respect selection too or warn.
-      // But standard template behavior usually implies specific intent. 
-      // Let's enforce the check:
-      if (!settings.selectedElements.includes(step.element)) {
-         return { success: false, items: [], error: `テンプレ要素「${step.element}」は「使用する要素」に含まれていません。` };
+          const elementCandidates = pool.filter(ex => ex.element === element);
+          
+          if (elementCandidates.length < minCount) {
+             return { success: false, items: [], error: `要素「${element}」の候補不足です。必要数: ${minCount}, 候補数: ${elementCandidates.length}` };
+          }
+          
+          for(let i=0; i<minCount; i++) {
+            balanceSelection.push(elementCandidates[i]);
+            usedIds.add(elementCandidates[i].id);
+          }
       }
 
-      const candidate = shuffledCandidates.find(ex => ex.element === step.element && !usedIds.has(ex.id));
+      // Fill the rest of the 'remaining' slots
+      const filledSoFar = balanceSelection.length;
+      const slotsLeft = remainingNeeded - filledSoFar;
+
+      if (slotsLeft < 0) {
+           return { success: false, items: [], error: `最低数の合計(${filledSoFar})が残り枠(${remainingNeeded})を超えています。` };
+      }
+
+      const availableForFill = pool.filter(ex => !usedIds.has(ex.id));
       
-      if (!candidate) {
-         return { success: false, items: [], error: `テンプレ要素「${step.element}」の候補が見つからないか、使い切りました。` };
+      if (availableForFill.length < slotsLeft) {
+          return { success: false, items: [], error: `残り枠を埋める候補が足りません。` };
+      }
+
+      // Combine balance picks + random fill
+      const randomFill = availableForFill.slice(0, slotsLeft);
+      // Shuffle the main part so types are mixed
+      mainSelection = shuffle([...balanceSelection, ...randomFill]);
+
+  } else if (settings.mode === 'template') {
+      const templateSelection: Exercise[] = [];
+      const usedIds = new Set<string>();
+      
+      // Filter template steps to exclude "基本移動" if strictly enforced?
+      // User says: "Template all same behavior" -> Intro is fixed at start. 
+      // What if template asks for "基本移動"?
+      // Rule 4 says: "In normal generation (remaining slots), exclude Basic Movement from candidates".
+      // This implies we should SKIP "Basic Movement" steps in the template for the remaining slots?
+      // OR, we assume the template steps provided by the user (or default) might need adjustment.
+      // If the template explicitly asks for "基本移動", and we already put 2 at the start...
+      // If we strictly follow "Basic Movement is ONLY 2 at start", then we should SKIP any template step that asks for "基本移動".
+      
+      const filteredTemplateSteps = settings.templateSteps.filter(step => step.element !== introElement);
+      
+      // We process the filtered steps
+      // Note: If template had 12 steps and we removed 2 "Walking" steps, we have 10 steps.
+      // We have remainingNeeded slots (e.g. 10).
+      // Ideally they match. If not, we fill or cut.
+      
+      for (const step of filteredTemplateSteps) {
+          if (!remainingSettings.selectedElements.includes(step.element)) {
+              // Skip or Error?
+              // "Included in Selected Elements" check
+              // If not selected, we can't pick it.
+               return { success: false, items: [], error: `テンプレ要素「${step.element}」は「使用する要素」に含まれていません。` };
+          }
+          
+          const candidate = pool.find(ex => ex.element === step.element && !usedIds.has(ex.id));
+          if (!candidate) {
+               return { success: false, items: [], error: `テンプレ要素「${step.element}」の候補が見つからないか、使い切りました。` };
+          }
+          templateSelection.push(candidate);
+          usedIds.add(candidate.id);
+          
+          // Stop if we filled remainingNeeded (though template usually matches total)
+          if (templateSelection.length >= remainingNeeded) break;
       }
       
-      templateSelection.push(candidate);
-      usedIds.add(candidate.id);
-    }
-
-    // Fill remaining if template steps < total count
-    const remainingNeeded = settings.totalCount - templateSelection.length;
-     if (remainingNeeded < 0) {
-       // If template has more steps than total count, we just truncate (or should we error? sticking to "fill rest")
-       selectedExercises = templateSelection.slice(0, settings.totalCount);
-    } else {
-       const remainingCandidates = shuffledCandidates.filter(ex => !usedIds.has(ex.id));
-       if (remainingCandidates.length < remainingNeeded) {
-          return { success: false, items: [], error: `テンプレ後の残り枠を埋める候補が足りません。` };
-       }
-       selectedExercises = [...templateSelection, ...remainingCandidates.slice(0, remainingNeeded)];
-    }
+      // Fill remaining if needed
+      const currentTemplateCount = templateSelection.length;
+      const finalSlotsNeeded = remainingNeeded - currentTemplateCount;
+      
+      if (finalSlotsNeeded > 0) {
+          const availableForFill = pool.filter(ex => !usedIds.has(ex.id));
+           if (availableForFill.length < finalSlotsNeeded) {
+              return { success: false, items: [], error: `テンプレ後の残り枠を埋める候補が足りません。` };
+          }
+          mainSelection = [...templateSelection, ...availableForFill.slice(0, finalSlotsNeeded)];
+      } else {
+          mainSelection = templateSelection.slice(0, remainingNeeded);
+      }
   }
 
+  // --- FINALIZE ---
+  const finalExercises = [...introItems, ...mainSelection];
+  return buildResult(finalExercises, settings);
+}
+
+function buildResult(selectedExercises: Exercise[], settings: GenerationSettings): { success: boolean; items: GeneratedMenuItem[]; error?: string } {
   // Calculate durations
   const baseDuration = Math.floor(ACTIVE_TIME_SEC / settings.totalCount);
-  // Distribute remainder seconds to first few exercises to exactly match 20 mins
   const remainder = ACTIVE_TIME_SEC % settings.totalCount;
 
   const resultItems: GeneratedMenuItem[] = selectedExercises.map((ex, index) => {
