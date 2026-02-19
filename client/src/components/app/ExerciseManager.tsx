@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp, Search, ChevronLeft, ChevronRight, Star, X } from 'lucide-react';
+import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp, Search, ChevronLeft, ChevronRight, Star, X, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -390,6 +390,50 @@ export function ExerciseManager() {
     e.target.value = '';
   };
 
+  const handleAutoClassify = () => {
+    if (!confirm('現在の種別が「通常」のデータに対して、キーワード（ミット、定位置など）に基づく自動判定を行いますか？\n\n※既に「通常」以外に設定されているデータは変更されません。')) return;
+
+    let updatedCount = 0;
+    // Count object for final report
+    const counts = { '通常': 0, 'ミット': 0, '定位置': 0, 'ヌードル': 0, 'ダンベル': 0 };
+    
+    const newExercises = exercises.map(ex => {
+      // Skip if already classified as something else (not Normal)
+      if (ex.lessonType && ex.lessonType !== '通常') {
+         const type = ex.lessonType as keyof typeof counts;
+         if (counts[type] !== undefined) counts[type]++;
+         else counts['通常']++; // Fallback
+         return ex;
+      }
+
+      // Logic for '通常' (or undefined)
+      const text = `${ex.name} ${ex.points} ${ex.method || ''} ${ex.description}`.toLowerCase();
+      let newType: any = '通常';
+
+      if (text.includes('ミット') || text.includes('mitt')) {
+          newType = 'ミット';
+      } else if (text.includes('ヌードル') || text.includes('noodle')) {
+          newType = 'ヌードル';
+      } else if (text.includes('ダンベル') || text.includes('dumbbell')) {
+          newType = 'ダンベル';
+      } else if (text.includes('定位置') || text.includes('その場') || text.includes('その場で') || text.includes('固定')) {
+          newType = '定位置';
+      }
+
+      if (newType !== '通常') {
+          updatedCount++;
+      }
+      
+      const typeKey = newType as keyof typeof counts;
+      if (counts[typeKey] !== undefined) counts[typeKey]++;
+      
+      return { ...ex, lessonType: newType };
+    });
+
+    importExercises(newExercises);
+    alert(`判定完了\n\n変更された件数: ${updatedCount}件\n\n【現在の内訳】\n通常: ${counts['通常']}\nミット: ${counts['ミット']}\n定位置: ${counts['定位置']}\nヌードル: ${counts['ヌードル']}\nダンベル: ${counts['ダンベル']}`);
+  };
+
   return (
     <Card className="w-full h-full shadow-none border-0 flex flex-col">
       <CardHeader className="px-0 pt-0">
@@ -403,6 +447,11 @@ export function ExerciseManager() {
             <Button variant="default" size="sm" onClick={handleMasterImport} className="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700">
               <FileUp className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">マスターデータ取込</span>
             </Button>
+            
+            <Button variant="secondary" size="sm" onClick={handleAutoClassify} className="flex-1 md:flex-none">
+              <Wand2 className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">種別自動判定</span>
+            </Button>
+
             {/* Hidden Input for Master Import */}
             <input 
               type="file" 
