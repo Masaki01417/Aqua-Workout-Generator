@@ -116,11 +116,11 @@ export const INITIAL_EXERCISES: Exercise[] = [
   { id: 'l-1', element: '下半身（筋刺激）', category: '太もも', name: 'ランジウォーク', points: '深く沈む', intensity: 4, description: '一歩踏み出すごとに腰を落とし、太ももに負荷をかけます。' },
   { id: 'l-2', element: '下半身（筋刺激）', category: 'お尻', name: 'バックキックウォーク', points: 'お尻を締める', intensity: 3, description: '脚を後ろに蹴り上げながら歩き、大臀筋を刺激します。' },
   { id: 'l-3', element: '下半身（筋刺激）', category: '内転筋', name: 'クロスウォーク', points: '脚を交差', intensity: 3, description: '脚を前でクロスさせながら歩き、内ももを刺激します。' },
-  { id: 'l-4', element: '下半身（筋刺激）', category: 'ふくらはぎ', name: 'ジャンプ動作（小）', points: '足首を使う', intensity: 4, description: '小さく連続ジャンプしながら前進します。' },
+  { id: 'l-4', element: '有酸素', category: 'ふくらはぎ', name: 'ジャンプ動作（小）', points: '足首を使う', intensity: 4, description: '小さく連続ジャンプしながら前進します。' },
 
   // --- 体幹 (Core) ---
   { id: 'core-1', element: '体幹', category: '腹筋', name: 'ツイストウォーク', points: 'ウエストを絞る', intensity: 3, description: '一歩ごとに上半身を左右に大きく捻ります。' },
-  { id: 'core-2', element: '体幹', category: '腹筋', name: 'ハイニーマーチ', points: 'お腹を引き上げる', intensity: 4, description: 'その場で膝を高く引き上げ、腹筋下部を意識します。' },
+  { id: 'core-2', element: '定位置トレーニング', category: '腹筋', name: 'ハイニーマーチ（その場）', points: 'お腹を引き上げる', intensity: 4, description: 'その場で膝を高く引き上げ、腹筋下部を意識します。' },
   { id: 'core-3', element: '体幹', category: '側屈', name: 'サイドベンドウォーク', points: '体側を伸ばす', intensity: 2, description: '歩きながら上体を左右に傾け、脇腹を伸縮させます。' },
 
   // --- 呼吸系 (Respiratory) ---
@@ -129,8 +129,8 @@ export const INITIAL_EXERCISES: Exercise[] = [
 
   // --- 抵抗操作 (Resistance) ---
   { id: 'resis-1', element: '抵抗操作', category: '手のひら', name: 'パドルウォーク', points: '手のひらで押す', intensity: 3, description: '手のひらを進行方向に向け、水の抵抗を最大にして歩きます。' },
-  { id: 'resis-2', element: '抵抗操作', category: 'スピード', name: 'ダッシュ＆ストップ', points: '急激に動く', intensity: 5, description: '数歩ダッシュして急停止し、水の慣性抵抗を感じます。' },
-  { id: 'resis-3', element: '抵抗操作', category: '回転', name: 'スピニング', points: '軸を保つ', intensity: 4, description: 'その場で回転し、水の渦を作ります。' },
+  { id: 'resis-2', element: '有酸素', category: 'スピード', name: 'ダッシュ＆ストップ', points: '急激に動く', intensity: 5, description: '数歩ダッシュして急停止し、水の慣性抵抗を感じます。' },
+  { id: 'resis-3', element: '定位置トレーニング', category: '回転', name: 'スピニング', points: '軸を保つ', intensity: 4, description: 'その場で回転し、水の渦を作ります。' },
 
   // --- 指・神経刺激 (Fingers/Neural) ---
   { id: 'fin-1', element: '指・神経刺激', category: '指先', name: 'グーパーウォーク', points: '指先まで意識', intensity: 2, description: '手の中で「グー」「パー」を繰り返しながら歩きます。' },

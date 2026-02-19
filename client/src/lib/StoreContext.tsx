@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Exercise, INITIAL_EXERCISES, GenerationSettings, DEFAULT_SETTINGS, LessonRecord } from './types';
+import { Exercise, INITIAL_EXERCISES, GenerationSettings, DEFAULT_SETTINGS, LessonRecord, normalizeElement } from './types';
 
 const STORAGE_KEY_DB = 'aquawalk-db-v1';
 const STORAGE_KEY_SETTINGS = 'aquawalk-settings-v1';
@@ -43,7 +43,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (savedDB) {
       try {
         const parsedDB = JSON.parse(savedDB);
-        setExercises(parsedDB);
+        // Force normalization on load
+        const normalizedDB = parsedDB.map((ex: Exercise) => ({
+            ...ex,
+            element: normalizeElement(ex.element)
+        }));
+        setExercises(normalizedDB);
       } catch (e) {
         console.error("Failed to parse DB", e);
       }
@@ -124,7 +129,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const importExercises = (data: Exercise[]) => {
-    setExercises(data);
+    // Normalize imported data
+    const normalizedData = data.map(ex => ({
+        ...ex,
+        element: normalizeElement(ex.element)
+    }));
+    setExercises(normalizedData);
   };
 
   const addLessonRecord = (record: LessonRecord) => {

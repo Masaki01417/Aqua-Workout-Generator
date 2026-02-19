@@ -96,7 +96,7 @@ function AquaWalkApp() {
                <HistoryIcon className="mr-2 h-4 w-4" /> 履歴
              </Button>
              <div className="text-xs md:text-sm opacity-80 font-medium hidden lg:block">
-                水中ウォーキングメニュー作成
+                水中メニュー作成
              </div>
              <InstallPWA />
           </div>
