@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '@/lib/StoreContext';
-import { Exercise, DEFAULT_ELEMENTS, normalizeElement } from '@/lib/types';
+import { Exercise, DEFAULT_ELEMENTS, normalizeElement, LESSON_TYPES } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp, Search, ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp, Search, ChevronLeft, ChevronRight, Star, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -22,6 +22,9 @@ export function ExerciseManager() {
   
   // Search & Pagination State
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterLessonType, setFilterLessonType] = useState<string>('all');
+  const [filterElement, setFilterElement] = useState<string>('all');
+  const [filterCategory, setFilterCategory] = useState<string>('all');
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [currentPage, setCurrentPage] = useState(1);
@@ -35,12 +38,30 @@ export function ExerciseManager() {
   const { toast } = useToast();
 
 
+  // Unique Categories for Filter
+  const uniqueCategories = useMemo(() => {
+    const categories = new Set(exercises.map(ex => ex.category));
+    return Array.from(categories).sort();
+  }, [exercises]);
+
   // Filtered Exercises
   const filteredExercises = useMemo(() => {
     let result = exercises;
 
     if (showFavoritesOnly) {
       result = result.filter(ex => isFavorite(ex.id));
+    }
+
+    if (filterLessonType && filterLessonType !== 'all') {
+      result = result.filter(ex => ex.lessonType === filterLessonType);
+    }
+
+    if (filterElement && filterElement !== 'all') {
+      result = result.filter(ex => ex.element === filterElement);
+    }
+
+    if (filterCategory && filterCategory !== 'all') {
+      result = result.filter(ex => ex.category === filterCategory);
     }
 
     if (debouncedSearchTerm) {
@@ -57,7 +78,7 @@ export function ExerciseManager() {
     
     // Reset to page 1 if search changes (handled in useEffect or just here naturally if page > totalPages)
     return result;
-  }, [exercises, debouncedSearchTerm, showFavoritesOnly, isFavorite]);
+  }, [exercises, debouncedSearchTerm, showFavoritesOnly, isFavorite, filterLessonType, filterElement, filterCategory]);
 
   // Pagination Logic
   const totalPages = Math.ceil(filteredExercises.length / ITEMS_PER_PAGE);
@@ -73,7 +94,15 @@ export function ExerciseManager() {
   // Reset page when search term changes
   useMemo(() => {
      if (currentPage !== 1) setCurrentPage(1);
-  }, [debouncedSearchTerm, showFavoritesOnly]);
+  }, [debouncedSearchTerm, showFavoritesOnly, filterLessonType, filterElement, filterCategory]);
+
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterLessonType('all');
+    setFilterElement('all');
+    setFilterCategory('all');
+    setShowFavoritesOnly(false);
+  };
 
 
   // Form state
@@ -374,32 +403,83 @@ export function ExerciseManager() {
           </div>
         </div>
 
-        {/* Search and Count */}
-        <div className="mt-4 flex flex-col sm:flex-row gap-4 items-center justify-between">
-           <div className="relative w-full sm:w-auto flex items-center gap-2">
-             <div className="relative flex-1 sm:min-w-[200px]">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder="検索 (種目名, 分類, 要素...)" 
-                  className="pl-8"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-             </div>
-             <div className="flex items-center space-x-2 border p-2 rounded-md bg-white">
-                <Switch 
-                  id="fav-mode" 
-                  checked={showFavoritesOnly} 
-                  onCheckedChange={setShowFavoritesOnly} 
-                />
-                <Label htmlFor="fav-mode" className="text-xs cursor-pointer flex items-center gap-1">
-                  <Star className={`h-3 w-3 ${showFavoritesOnly ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'}`} />
-                  <span className="hidden sm:inline">お気に入りのみ</span>
-                </Label>
-             </div>
+        {/* Search and Filters */}
+        <div className="mt-4 flex flex-col gap-4">
+           {/* Filters Row */}
+           <div className="flex flex-col md:flex-row gap-2 items-start md:items-center">
+              <Select value={filterLessonType} onValueChange={setFilterLessonType}>
+                <SelectTrigger className="w-full md:w-[140px]">
+                  <SelectValue placeholder="種別" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">種別: 全て</SelectItem>
+                  {LESSON_TYPES.map(type => (
+                    <SelectItem key={type} value={type}>{type}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={filterElement} onValueChange={setFilterElement}>
+                <SelectTrigger className="w-full md:w-[160px]">
+                  <SelectValue placeholder="主軸カテゴリー" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">主軸: 全て</SelectItem>
+                  {DEFAULT_ELEMENTS.map(elm => (
+                    <SelectItem key={elm} value={elm}>{elm}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={filterCategory} onValueChange={setFilterCategory}>
+                <SelectTrigger className="w-full md:w-[140px]">
+                  <SelectValue placeholder="サブ表記" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">サブ: 全て</SelectItem>
+                  {uniqueCategories.map(cat => (
+                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {(filterLessonType !== 'all' || filterElement !== 'all' || filterCategory !== 'all' || searchTerm || showFavoritesOnly) && (
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground hover:text-foreground">
+                  <X className="h-4 w-4 mr-1" /> 解除
+                </Button>
+              )}
            </div>
-           <div className="text-sm text-muted-foreground whitespace-nowrap w-full sm:w-auto text-right">
-             表示: {paginatedExercises.length} / 全{filteredExercises.length}件
+
+           {/* Search and Count */}
+           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+             <div className="relative w-full sm:w-auto flex items-center gap-2">
+               <div className="relative flex-1 sm:min-w-[200px]">
+                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="キーワード検索 (種目名, ポイント...)" 
+                    className="pl-8"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+               </div>
+               <div className="flex items-center space-x-2 border p-2 rounded-md bg-white">
+                  <Switch 
+                    id="fav-mode" 
+                    checked={showFavoritesOnly} 
+                    onCheckedChange={setShowFavoritesOnly} 
+                  />
+                  <Label htmlFor="fav-mode" className="text-xs cursor-pointer flex items-center gap-1">
+                    <Star className={`h-3 w-3 ${showFavoritesOnly ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'}`} />
+                    <span className="hidden sm:inline">お気に入りのみ</span>
+                  </Label>
+               </div>
+             </div>
+             <div className="text-sm font-medium whitespace-nowrap w-full sm:w-auto text-right">
+               <span className="bg-primary/10 text-primary px-3 py-1 rounded-full">
+                 {paginatedExercises.length > 0 ? `${(currentPage - 1) * ITEMS_PER_PAGE + 1} - ${Math.min(currentPage * ITEMS_PER_PAGE, filteredExercises.length)} / ` : ''} 
+                 ヒット: {filteredExercises.length}件
+               </span>
+             </div>
            </div>
         </div>
       </CardHeader>
