@@ -36,7 +36,7 @@ const normalizeDate = (dateStr: string) => {
 };
 
 export default function RecordLesson() {
-  const { exercises, addLessonRecord, updateLessonRecord, lessonHistory, addExercise } = useApp();
+  const { exercises, addLessonRecord, updateLessonRecord, lessonHistory, addExercise, isFavorite } = useApp();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
@@ -148,15 +148,6 @@ export default function RecordLesson() {
   };
 
 
-  const filteredExercises = useMemo(() => {
-    if (!searchQuery) return [];
-    const lower = searchQuery.toLowerCase();
-    return exercises.filter(ex => 
-      ex.name.toLowerCase().includes(lower) || 
-      ex.element.toLowerCase().includes(lower)
-    ).slice(0, 10);
-  }, [searchQuery, exercises]);
-
   const handleAddExercise = (ex: Exercise) => {
     const newItem: GeneratedMenuItem = {
       time: '', // Optional time
@@ -167,6 +158,20 @@ export default function RecordLesson() {
     setSearchQuery('');
     toast({ title: "追加しました", description: `${ex.name}をリストに追加しました` });
   };
+
+  const favoriteExercisesList = useMemo(() => {
+    return exercises.filter(ex => isFavorite(ex.id));
+  }, [exercises, isFavorite]);
+
+  const filteredExercises = useMemo(() => {
+    if (!searchQuery) return [];
+    const lower = searchQuery.toLowerCase();
+    return exercises.filter(ex => 
+      ex.name.toLowerCase().includes(lower) || 
+      ex.element.toLowerCase().includes(lower) ||
+      ex.category.toLowerCase().includes(lower)
+    ).slice(0, 10);
+  }, [searchQuery, exercises]);
 
   const handleCreateNewExercise = () => {
     // Validate
@@ -363,32 +368,61 @@ export default function RecordLesson() {
                   className="pl-8"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
+                  onFocus={() => { if (!searchQuery) setSearchQuery(''); }} 
                 />
               </div>
               
-              {searchQuery && (
-                <div className="border rounded-md bg-white shadow-sm mt-2 max-h-60 overflow-y-auto z-10">
-                  {filteredExercises.length > 0 ? (
-                    filteredExercises.map(ex => (
-                      <div 
-                        key={ex.id} 
-                        className="p-2 hover:bg-muted cursor-pointer flex justify-between items-center"
-                        onClick={() => handleAddExercise(ex)}
-                      >
-                        <div>
-                          <div className="font-bold text-sm">{ex.name}</div>
-                          <div className="text-xs text-muted-foreground">{ex.element} / {ex.category}</div>
-                        </div>
-                        <span className="text-xs text-yellow-500">{'★'.repeat(ex.intensity)}</span>
+              {/* Search Result & Favorites Dropdown */}
+              {(searchQuery || (favoriteExercisesList.length > 0 && !searchQuery)) && (
+                <div className="border rounded-md bg-white shadow-sm mt-2 max-h-80 overflow-y-auto z-10">
+                  {/* Favorites Section */}
+                  {!searchQuery && favoriteExercisesList.length > 0 && (
+                     <div className="border-b last:border-0">
+                       <div className="bg-muted/30 px-3 py-1 text-xs font-semibold text-muted-foreground flex items-center">
+                         <span className="text-yellow-500 mr-1">★</span> お気に入り ({favoriteExercisesList.length})
+                       </div>
+                       {favoriteExercisesList.slice(0, 10).map(ex => (
+                          <div 
+                            key={`fav-${ex.id}`} 
+                            className="p-3 hover:bg-muted cursor-pointer flex justify-between items-center border-b last:border-0"
+                            onClick={() => handleAddExercise(ex)}
+                          >
+                            <div>
+                              <div className="font-bold text-sm text-primary">{ex.name}</div>
+                              <div className="text-xs text-muted-foreground">{ex.element} / {ex.category}</div>
+                            </div>
+                            <span className="text-xs text-yellow-500 bg-yellow-50 px-2 py-0.5 rounded-full">{'★'.repeat(ex.intensity)}</span>
+                          </div>
+                       ))}
+                     </div>
+                  )}
+
+                  {/* Search Results Section */}
+                  {searchQuery && (
+                      <div>
+                        {filteredExercises.length > 0 ? (
+                            filteredExercises.map(ex => (
+                            <div 
+                                key={ex.id} 
+                                className="p-3 hover:bg-muted cursor-pointer flex justify-between items-center border-b last:border-0"
+                                onClick={() => handleAddExercise(ex)}
+                            >
+                                <div>
+                                <div className="font-bold text-sm">{ex.name}</div>
+                                <div className="text-xs text-muted-foreground">{ex.element} / {ex.category}</div>
+                                </div>
+                                <span className="text-xs text-yellow-500">{'★'.repeat(ex.intensity)}</span>
+                            </div>
+                            ))
+                        ) : (
+                            <div className="p-4 text-center text-sm text-muted-foreground">
+                            見つかりません
+                            <Button variant="link" onClick={() => setShowAddModal(true)} className="block mx-auto mt-1">
+                                新規種目として作成
+                            </Button>
+                            </div>
+                        )}
                       </div>
-                    ))
-                  ) : (
-                    <div className="p-4 text-center text-sm text-muted-foreground">
-                      見つかりません
-                      <Button variant="link" onClick={() => setShowAddModal(true)} className="block mx-auto mt-1">
-                        新規種目として作成
-                      </Button>
-                    </div>
                   )}
                 </div>
               )}
