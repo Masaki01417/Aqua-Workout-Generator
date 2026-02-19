@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp, Search, ChevronLeft, ChevronRight, Star, X, Wand2 } from 'lucide-react';
+import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp, Search, ChevronLeft, ChevronRight, Star, X, Wand2, ChevronDown, ChevronUp, LayoutGrid, List } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -34,6 +34,10 @@ export function ExerciseManager() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
 
+  // UI State
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
   const masterFileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -45,6 +49,22 @@ export function ExerciseManager() {
     Object.values(SUB_CATEGORIES).forEach(subs => subs.forEach(s => validSubs.add(s)));
     return Array.from(validSubs).sort();
   }, []);
+
+  const filterSummary = useMemo(() => {
+    const parts = [];
+    if (filterLessonType !== 'all') parts.push(`種別: ${filterLessonType}`);
+    else parts.push('種別: 全て');
+    
+    if (filterElement !== 'all') parts.push(`メイン: ${filterElement}`);
+    // else parts.push('メイン: 全て'); // Too long
+    
+    if (filterCategory !== 'all') parts.push(`サブ: ${filterCategory}`);
+    
+    if (searchTerm) parts.push(`KW: "${searchTerm}"`);
+    if (showFavoritesOnly) parts.push('★お気に入りのみ');
+    
+    return parts.join(' / ');
+  }, [filterLessonType, filterElement, filterCategory, searchTerm, showFavoritesOnly]);
 
   // Filtered Exercises
   const filteredExercises = useMemo(() => {
@@ -486,184 +506,287 @@ export function ExerciseManager() {
           </div>
         </div>
 
-        {/* Search and Filters */}
-        <div className="mt-4 flex flex-col gap-4">
-           {/* Filters Row */}
-           <div className="flex flex-col md:flex-row gap-2 items-start md:items-center">
-              <Select value={filterLessonType} onValueChange={setFilterLessonType}>
-                <SelectTrigger className="w-full md:w-[140px]">
-                  <SelectValue placeholder="種別" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">種別: 全て</SelectItem>
-                  {LESSON_TYPES.map(type => (
-                    <SelectItem key={type} value={type}>{type}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={filterElement} onValueChange={setFilterElement}>
-                <SelectTrigger className="w-full md:w-[160px]">
-                  <SelectValue placeholder="メイン" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">メイン: 全て</SelectItem>
-                  {DEFAULT_ELEMENTS.map(elm => (
-                    <SelectItem key={elm} value={elm}>{elm}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={filterCategory} onValueChange={setFilterCategory}>
-                <SelectTrigger className="w-full md:w-[140px]">
-                  <SelectValue placeholder="サブ" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">サブ: 全て</SelectItem>
-                  {uniqueCategories.map(cat => (
-                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              {(filterLessonType !== 'all' || filterElement !== 'all' || filterCategory !== 'all' || searchTerm || showFavoritesOnly) && (
-                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground hover:text-foreground">
-                  <X className="h-4 w-4 mr-1" /> 解除
-                </Button>
-              )}
+        {/* Search and Filters Accordion */}
+        <div className="mt-4 border rounded-lg bg-card overflow-hidden">
+           {/* Header / Summary */}
+           <div className="p-3 flex items-center justify-between bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setIsFilterOpen(!isFilterOpen)}>
+             <div className="flex items-center gap-2 overflow-hidden">
+               {isFilterOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+               <span className="font-medium text-sm whitespace-nowrap">検索・絞り込み</span>
+               {!isFilterOpen && (
+                 <span className="text-xs text-muted-foreground truncate ml-2 border-l pl-2">
+                   {filterSummary}
+                 </span>
+               )}
+             </div>
+             
+             <div className="flex items-center gap-2">
+               {(filterLessonType !== 'all' || filterElement !== 'all' || filterCategory !== 'all' || searchTerm || showFavoritesOnly) && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={(e) => { e.stopPropagation(); clearFilters(); }} 
+                    className="h-7 text-xs text-muted-foreground hover:text-foreground px-2"
+                  >
+                    <X className="h-3 w-3 mr-1" /> 解除
+                  </Button>
+               )}
+             </div>
            </div>
 
-           {/* Search and Count */}
-           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-             <div className="relative w-full sm:w-auto flex items-center gap-2">
-               <div className="relative flex-1 sm:min-w-[200px]">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input 
-                    placeholder="キーワード検索 (種目名, ポイント...)" 
-                    className="pl-8"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-               </div>
-               <div className="flex items-center space-x-2 border p-2 rounded-md bg-white">
-                  <Switch 
-                    id="fav-mode" 
-                    checked={showFavoritesOnly} 
-                    onCheckedChange={setShowFavoritesOnly} 
-                  />
-                  <Label htmlFor="fav-mode" className="text-xs cursor-pointer flex items-center gap-1">
-                    <Star className={`h-3 w-3 ${showFavoritesOnly ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'}`} />
-                    <span className="hidden sm:inline">お気に入りのみ</span>
-                  </Label>
-               </div>
+           {/* Collapsible Content */}
+           {isFilterOpen && (
+             <div className="p-4 border-t space-y-4 animate-in slide-in-from-top-2 duration-200">
+                {/* Filters Row */}
+                <div className="flex flex-col md:flex-row gap-2 items-start md:items-center">
+                    <Select value={filterLessonType} onValueChange={setFilterLessonType}>
+                      <SelectTrigger className="w-full md:w-[140px]">
+                        <SelectValue placeholder="種別" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">種別: 全て</SelectItem>
+                        {LESSON_TYPES.map(type => (
+                          <SelectItem key={type} value={type}>{type}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+      
+                    <Select value={filterElement} onValueChange={setFilterElement}>
+                      <SelectTrigger className="w-full md:w-[160px]">
+                        <SelectValue placeholder="メイン" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">メイン: 全て</SelectItem>
+                        {DEFAULT_ELEMENTS.map(elm => (
+                          <SelectItem key={elm} value={elm}>{elm}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+      
+                    <Select value={filterCategory} onValueChange={setFilterCategory}>
+                      <SelectTrigger className="w-full md:w-[140px]">
+                        <SelectValue placeholder="サブ" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">サブ: 全て</SelectItem>
+                        {uniqueCategories.map(cat => (
+                          <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                </div>
+      
+                {/* Search and Count */}
+                <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+                  <div className="relative w-full sm:w-auto flex items-center gap-2">
+                    <div className="relative flex-1 sm:min-w-[300px]">
+                        <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                          placeholder="キーワード検索 (種目名, ポイント...)" 
+                          className="pl-8"
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                    <div className="flex items-center space-x-2 border p-2 rounded-md bg-white">
+                        <Switch 
+                          id="fav-mode" 
+                          checked={showFavoritesOnly} 
+                          onCheckedChange={setShowFavoritesOnly} 
+                        />
+                        <Label htmlFor="fav-mode" className="text-xs cursor-pointer flex items-center gap-1">
+                          <Star className={`h-3 w-3 ${showFavoritesOnly ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'}`} />
+                          <span className="hidden sm:inline">お気に入りのみ</span>
+                        </Label>
+                    </div>
+                  </div>
+                </div>
              </div>
-             <div className="text-sm font-medium whitespace-nowrap w-full sm:w-auto text-right">
-               <span className="bg-primary/10 text-primary px-3 py-1 rounded-full">
-                 {paginatedExercises.length > 0 ? `${(currentPage - 1) * ITEMS_PER_PAGE + 1} - ${Math.min(currentPage * ITEMS_PER_PAGE, filteredExercises.length)} / ` : ''} 
-                 ヒット: {filteredExercises.length}件
-               </span>
-             </div>
+           )}
+        </div>
+        
+        {/* Results Info & View Toggle */}
+        <div className="mt-2 flex items-center justify-between px-1">
+           <span className="text-sm font-medium text-muted-foreground">
+             <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs mr-2">
+               {paginatedExercises.length > 0 ? `${(currentPage - 1) * ITEMS_PER_PAGE + 1} - ${Math.min(currentPage * ITEMS_PER_PAGE, filteredExercises.length)}` : '0'} 
+             </span>
+             / 全{filteredExercises.length}件
+           </span>
+           
+           <div className="flex items-center border rounded-md overflow-hidden bg-background">
+             <button 
+               onClick={() => setViewMode('grid')}
+               className={`p-1.5 ${viewMode === 'grid' ? 'bg-muted text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+               title="グリッド表示"
+             >
+               <LayoutGrid className="h-4 w-4" />
+             </button>
+             <div className="w-[1px] h-4 bg-border"></div>
+             <button 
+               onClick={() => setViewMode('list')}
+               className={`p-1.5 ${viewMode === 'list' ? 'bg-muted text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+               title="リスト表示"
+             >
+               <List className="h-4 w-4" />
+             </button>
            </div>
         </div>
       </CardHeader>
       
       <CardContent className="px-0 flex-1 overflow-hidden">
         <div className="rounded-md border bg-card/50 backdrop-blur-sm h-full overflow-auto">
-           {/* Desktop Table View */}
-          <div className="hidden md:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[50px] text-center">⭐</TableHead>
-                  <TableHead className="w-[80px]">種別</TableHead>
-                  <TableHead className="w-[120px]">メイン</TableHead>
-                  <TableHead className="w-[100px]">サブ</TableHead>
-                  <TableHead>種目名</TableHead>
-                  <TableHead className="hidden lg:table-cell">ポイント</TableHead>
-                  <TableHead className="text-right w-[100px]">操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedExercises.map((ex) => (
-                  <TableRow 
-                    key={ex.id} 
-                    className="cursor-pointer hover:bg-muted/50 transition-colors"
-                    onClick={(e) => handleDetailOpen(ex, e)}
-                  >
-                    <TableCell className="text-center p-0" onClick={(e) => e.stopPropagation()}>
-                       <Button 
+           {viewMode === 'list' ? (
+             /* Desktop Table View (List Mode) */
+             <div className="hidden md:block">
+               <Table>
+                 <TableHeader>
+                   <TableRow>
+                     <TableHead className="w-[50px] text-center">⭐</TableHead>
+                     <TableHead className="w-[80px]">種別</TableHead>
+                     <TableHead className="w-[120px]">メイン</TableHead>
+                     <TableHead className="w-[100px]">サブ</TableHead>
+                     <TableHead>種目名</TableHead>
+                     <TableHead className="hidden lg:table-cell">ポイント</TableHead>
+                     <TableHead className="text-right w-[100px]">操作</TableHead>
+                   </TableRow>
+                 </TableHeader>
+                 <TableBody>
+                   {paginatedExercises.map((ex) => (
+                     <TableRow 
+                       key={ex.id} 
+                       className="cursor-pointer hover:bg-muted/50 transition-colors"
+                       onClick={(e) => handleDetailOpen(ex, e)}
+                     >
+                       <TableCell className="text-center p-0" onClick={(e) => e.stopPropagation()}>
+                          <Button 
+                           variant="ghost" 
+                           size="sm" 
+                           className="h-8 w-8 p-0"
+                           onClick={() => toggleFavorite(ex.id)}
+                          >
+                            <Star className={`h-4 w-4 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
+                          </Button>
+                       </TableCell>
+                       <TableCell className="text-xs text-muted-foreground">{ex.lessonType || '通常'}</TableCell>
+                       <TableCell className="font-medium text-xs">{ex.element}</TableCell>
+                       <TableCell className="text-xs">{ex.category}</TableCell>
+                       <TableCell className="font-bold text-primary">{ex.name}</TableCell>
+                       <TableCell className="hidden lg:table-cell text-muted-foreground truncate max-w-[200px] text-xs">{ex.points}</TableCell>
+                       <TableCell className="text-right">
+                         <div className="flex justify-end gap-1">
+                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOpen(ex)}>
+                             <Edit className="h-4 w-4" />
+                           </Button>
+                           <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => deleteExercise(ex.id)}>
+                             <Trash2 className="h-4 w-4" />
+                           </Button>
+                         </div>
+                       </TableCell>
+                     </TableRow>
+                   ))}
+                 </TableBody>
+               </Table>
+             </div>
+           ) : null}
+
+           {/* Mobile List View (Only in List Mode) */}
+           {viewMode === 'list' && (
+             <div className="md:hidden p-4 space-y-3">
+               {paginatedExercises.map((ex) => (
+                 <div 
+                    key={ex.id}
+                    className="bg-card border rounded-lg p-4 shadow-sm active:scale-[0.99] transition-transform cursor-pointer"
+                    onClick={(e) => handleDetailOpen(ex, e as any)}
+                 >
+                   {/* 1. Badges Row */}
+                   <div className="flex gap-2 flex-wrap items-center mb-3">
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                        {ex.lessonType || '通常'}
+                      </span>
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                        {ex.element}
+                      </span>
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                        {ex.category}
+                      </span>
+                      <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="h-8 w-8 p-0"
-                        onClick={() => toggleFavorite(ex.id)}
-                       >
+                        className="h-6 w-6 p-0 ml-auto"
+                        onClick={(e) => { e.stopPropagation(); toggleFavorite(ex.id); }}
+                      >
                          <Star className={`h-4 w-4 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
-                       </Button>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{ex.lessonType || '通常'}</TableCell>
-                    <TableCell className="font-medium text-xs">{ex.element}</TableCell>
-                    <TableCell className="text-xs">{ex.category}</TableCell>
-                    <TableCell className="font-bold text-primary">{ex.name}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-muted-foreground truncate max-w-[200px] text-xs">{ex.points}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOpen(ex)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => deleteExercise(ex.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                      </Button>
+                   </div>
+                   
+                   {/* 2. Name Row */}
+                   <h3 className="font-bold text-lg mb-2 leading-tight text-foreground">{ex.name}</h3>
+                   
+                   {/* 3. Points/Description Row */}
+                   <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                     <span className="font-medium text-foreground/80 mr-1">Pt.</span>
+                     {ex.points || ex.description}
+                   </p>
+                 </div>
+               ))}
+             </div>
+           )}
 
-           {/* Mobile Card View */}
-          <div className="md:hidden p-4 space-y-3">
-            {paginatedExercises.map((ex) => (
-              <div 
-                 key={ex.id}
-                 className="bg-card border rounded-lg p-4 shadow-sm active:scale-[0.99] transition-transform cursor-pointer"
-                 onClick={(e) => handleDetailOpen(ex, e as any)}
-              >
-                {/* 1. Badges Row */}
-                <div className="flex gap-2 flex-wrap items-center mb-3">
-                   <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                     {ex.lessonType || '通常'}
-                   </span>
-                   <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                     {ex.element}
-                   </span>
-                   <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                     {ex.category}
-                   </span>
-                   <Button 
-                     variant="ghost" 
-                     size="sm" 
-                     className="h-6 w-6 p-0 ml-auto"
-                     onClick={(e) => { e.stopPropagation(); toggleFavorite(ex.id); }}
-                   >
-                      <Star className={`h-4 w-4 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
-                   </Button>
-                </div>
-                
-                {/* 2. Name Row */}
-                <h3 className="font-bold text-lg mb-2 leading-tight text-foreground">{ex.name}</h3>
-                
-                {/* 3. Points/Description Row */}
-                <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                  <span className="font-medium text-foreground/80 mr-1">Pt.</span>
-                  {ex.points || ex.description}
-                </p>
-                
-                {/* Hidden actions accessible via Detail Modal or long press? For now keeping them minimal or hidden to encourage Detail View */}
-                {/* User asked to keep it simple and tappable. Editing can be done in detail modal. */}
-              </div>
-            ))}
-          </div>
+           {/* Grid View (Desktop & Mobile when in Grid Mode) */}
+           {viewMode === 'grid' && (
+             <div className="p-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+               {paginatedExercises.map((ex) => (
+                 <div 
+                    key={ex.id}
+                    className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col h-full relative group"
+                    onClick={(e) => handleDetailOpen(ex, e as any)}
+                 >
+                    {/* Favorite Button (Absolute Top Right) */}
+                    <button 
+                      className="absolute top-2 right-2 p-1 rounded-full hover:bg-muted z-10"
+                      onClick={(e) => { e.stopPropagation(); toggleFavorite(ex.id); }}
+                    >
+                      <Star className={`h-3.5 w-3.5 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
+                    </button>
+
+                    {/* Name */}
+                    <h3 className="font-bold text-sm leading-tight pr-6 mb-2 line-clamp-2 min-h-[2.5em]">
+                      {ex.name}
+                    </h3>
+                    
+                    {/* Tags */}
+                    <div className="flex flex-wrap gap-1 mb-2">
+                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 truncate max-w-full">
+                         {ex.lessonType || '通常'}
+                       </span>
+                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary truncate max-w-full">
+                         {ex.element}
+                       </span>
+                       {ex.category && (
+                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground truncate max-w-full">
+                           {ex.category}
+                         </span>
+                       )}
+                    </div>
+
+                    {/* Points (pushed to bottom) */}
+                    <div className="mt-auto pt-2 border-t border-dashed">
+                      <p className="text-[11px] text-muted-foreground line-clamp-1 truncate">
+                        {ex.points || ex.description || '詳細なし'}
+                      </p>
+                    </div>
+                    
+                    {/* Edit Actions (Visible on hover only for desktop) */}
+                    <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex gap-1 bg-card/80 backdrop-blur-sm rounded-md shadow-sm border p-0.5">
+                        <button className="p-1 hover:text-primary" onClick={(e) => { e.stopPropagation(); handleOpen(ex); }}>
+                          <Edit className="h-3 w-3" />
+                        </button>
+                    </div>
+                 </div>
+               ))}
+             </div>
+           )}
         </div>
       </CardContent>
 
