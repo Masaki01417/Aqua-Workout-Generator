@@ -56,7 +56,7 @@ export interface GeneratedMenuItem {
 }
 
 export const DEFAULT_ELEMENTS = [
-  "ウォーキング",
+  "基本移動",
   "コンビネーション",
   "バランス",
   "上半身（筋刺激）",
@@ -78,20 +78,23 @@ export function normalizeElement(element: string): string {
   if (element === "その場トレーニング" || element === "その場でのトレーニング") {
     return "定位置トレーニング";
   }
+  if (element === "ウォーキング") {
+    return "基本移動";
+  }
   return element;
 }
 
 // Comprehensive list of exercises mapping to the new 15 elements
 export const INITIAL_EXERCISES: Exercise[] = [
-  // --- ウォーキング (Walking) ---
-  { id: 'w-1', element: 'ウォーキング', category: '基本', name: '前歩き（基本）', points: '背筋を伸ばす・目線は遠く', intensity: 1, description: '基本の姿勢で前へ歩きます。踵から着地し、つま先で蹴り出します。' },
-  { id: 'w-2', element: 'ウォーキング', category: '基本', name: '後ろ歩き', points: 'つま先から着地', intensity: 2, description: '腰が引けないように注意して後ろへ歩きます。' },
-  { id: 'w-3', element: 'ウォーキング', category: '基本', name: '横歩き（サイドウォーク）', points: '進行方向を向く', intensity: 2, description: 'カニのように横向きに歩きます。脚が交差しないように。' },
-  { id: 'w-4', element: 'ウォーキング', category: '変化', name: '大股歩き（ロングストライド）', points: 'ダイナミックに', intensity: 3, description: '普段より歩幅を大きく広げて歩きます。' },
-  { id: 'w-5', element: 'ウォーキング', category: '変化', name: 'スローウォーク', points: 'バランスを保つ', intensity: 3, description: 'ゆっくりとした動作で、水の抵抗を感じながら歩きます。' },
-  { id: 'w-6', element: 'ウォーキング', category: '変化', name: 'ニーアップウォーク', points: '膝を高く', intensity: 3, description: '膝をおへその高さまで引き上げて歩きます。' },
-  { id: 'w-7', element: 'ウォーキング', category: '変化', name: 'ヒールアップウォーク', points: 'つま先立ち', intensity: 2, description: '踵を上げたまま、つま先だけで歩きます（ふくらはぎ刺激）。' },
-  { id: 'w-8', element: 'ウォーキング', category: '変化', name: 'トゥアップウォーク', points: '踵歩き', intensity: 2, description: 'つま先を上げたまま、踵だけで歩きます（すね刺激）。' },
+  // --- 基本移動 (Basic Movement) ---
+  { id: 'w-1', element: '基本移動', category: '基本', name: '前歩き（基本）', points: '背筋を伸ばす・目線は遠く', intensity: 1, description: '基本の姿勢で前へ歩きます。踵から着地し、つま先で蹴り出します。' },
+  { id: 'w-2', element: '基本移動', category: '基本', name: '後ろ歩き', points: 'つま先から着地', intensity: 2, description: '腰が引けないように注意して後ろへ歩きます。' },
+  { id: 'w-3', element: '基本移動', category: '基本', name: '横歩き（サイドウォーク）', points: '進行方向を向く', intensity: 2, description: 'カニのように横向きに歩きます。脚が交差しないように。' },
+  { id: 'w-4', element: '基本移動', category: '変化', name: '大股歩き（ロングストライド）', points: 'ダイナミックに', intensity: 3, description: '普段より歩幅を大きく広げて歩きます。' },
+  { id: 'w-5', element: '基本移動', category: '変化', name: 'スローウォーク', points: 'バランスを保つ', intensity: 3, description: 'ゆっくりとした動作で、水の抵抗を感じながら歩きます。' },
+  { id: 'w-6', element: '基本移動', category: '変化', name: 'ニーアップウォーク', points: '膝を高く', intensity: 3, description: '膝をおへその高さまで引き上げて歩きます。' },
+  { id: 'w-7', element: '基本移動', category: '変化', name: 'ヒールアップウォーク', points: 'つま先立ち', intensity: 2, description: '踵を上げたまま、つま先だけで歩きます（ふくらはぎ刺激）。' },
+  { id: 'w-8', element: '基本移動', category: '変化', name: 'トゥアップウォーク', points: '踵歩き', intensity: 2, description: 'つま先を上げたまま、踵だけで歩きます（すね刺激）。' },
 
   // --- コンビネーション (Combination) ---
   { id: 'c-1', element: 'コンビネーション', category: '手足連動', name: '手拍子ウォーク', points: 'リズム良く', intensity: 2, description: '足踏みや歩行に合わせて、体の前や後ろ、脚の下で手拍子。' },

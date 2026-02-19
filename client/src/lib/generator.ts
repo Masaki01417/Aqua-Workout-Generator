@@ -60,7 +60,53 @@ export function generateMenu(
   const shuffledCandidates = shuffle(candidates);
 
   if (settings.mode === 'random') {
-    selectedExercises = shuffledCandidates.slice(0, settings.totalCount);
+    // 2025-02-19: Rule update - "基本移動" should be prioritized as introduction (2 items) if available/selected
+    // If "基本移動" is selected, we try to pick 2 unique ones and put them at the start.
+    
+    let introItems: Exercise[] = [];
+    const introElement = "基本移動";
+    const introCount = 2;
+
+    if (settings.selectedElements.includes(introElement)) {
+        // Find candidates for intro
+        const introCandidates = candidates.filter(ex => ex.element === introElement);
+        // Shuffle and pick 2
+        const pickedIntro = shuffle(introCandidates).slice(0, introCount);
+        introItems = pickedIntro;
+        
+        // Mark as used? 
+        // If we want them EXCLUSIVE (not appearing again), add to usedIds?
+        // Usually yes.
+        // Wait, "random" logic below shuffles everything. We need to handle this carefully.
+        // Strategy: 
+        // 1. Pick intro items.
+        // 2. Remove them from pool (or just pick others from remaining).
+        // 3. Fill the rest of (totalCount - introCount) from remaining candidates.
+        // 4. Combine: [Intro, ...Rest]
+        
+        // However, if introCandidates < 2, we just take what we have.
+    }
+    
+    // Remaining count needed
+    const remainingCount = settings.totalCount - introItems.length;
+    
+    // Filter out used intro items from candidates to avoid duplicates (unless we allow duplicates? "Unique" is usually preferred)
+    const introIds = new Set(introItems.map(i => i.id));
+    const remainingCandidates = shuffledCandidates.filter(ex => !introIds.has(ex.id));
+    
+    // Pick rest
+    const restItems = remainingCandidates.slice(0, remainingCount);
+    
+    // Combine (Intro first, then Rest shuffled? Or rest is already shuffled)
+    // Intro items should be at the START.
+    selectedExercises = [...introItems, ...restItems];
+    
+    // Note: If we don't shuffle selectedExercises again, intro stays at top.
+    // BUT the original code did: selectedExercises = shuffledCandidates.slice(0, settings.totalCount);
+    // And later: if (mode !== 'template') selectedExercises.sort(...)
+    // We need to prevent the final sort from mixing intro items if we want them fixed at start.
+    // See "FINALIZE" section below.
+
   } 
   else if (settings.mode === 'balance') {
     const balanceSelection: Exercise[] = [];
@@ -96,9 +142,26 @@ export function generateMenu(
        return { success: false, items: [], error: `残り枠を埋める候補が足りません。` };
     }
 
-    selectedExercises = [...balanceSelection, ...remainingCandidates.slice(0, remainingNeeded)];
-    // Shuffle final selection so types aren't clustered if we just appended
-    selectedExercises = shuffle(selectedExercises);
+    // Combine
+    // If "基本移動" should be prioritized as Intro in Balance mode too:
+    const introElement = "基本移動";
+    const others = [...remainingCandidates.slice(0, remainingNeeded)];
+    let combined = [...balanceSelection, ...others];
+    
+    // Sort logic: Put "基本移動" first, then others shuffled?
+    // balanceSelection already has some order (by element iteration).
+    // others are random.
+    
+    if (settings.selectedElements.includes(introElement)) {
+        const intros = combined.filter(ex => ex.element === introElement);
+        const nonIntros = combined.filter(ex => ex.element !== introElement);
+        // Shuffle non-intros
+        nonIntros.sort(() => 0.5 - Math.random());
+        // Combine
+        selectedExercises = [...intros, ...nonIntros];
+    } else {
+        selectedExercises = shuffle(combined);
+    }
   }
   else if (settings.mode === 'template') {
     const templateSelection: Exercise[] = [];
