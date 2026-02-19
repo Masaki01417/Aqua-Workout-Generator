@@ -72,6 +72,13 @@ export const DEFAULT_ELEMENTS = [
   "コンビネーション"
 ];
 
+export const SUB_CATEGORIES: Record<string, string[]> = {
+  "上半身（筋刺激）": ["胸", "上腕", "肩", "肩甲骨"],
+  "下半身（筋刺激）": ["前もも", "もも裏", "内もも", "臀部", "ふくらはぎ", "すね"],
+  "体幹": ["腹部", "背部", "骨盤"],
+  "コンビネーション": ["上半身＋下半身", "下半身＋体幹", "上半身＋体幹", "全身連動"]
+};
+
 export const LESSON_TYPES: LessonType[] = ['通常', 'ミット', '定位置', 'ヌードル', 'ダンベル'];
 
 // Helper to normalize element names (e.g. for imports)

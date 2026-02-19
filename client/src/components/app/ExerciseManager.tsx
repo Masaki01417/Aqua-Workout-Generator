@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '@/lib/StoreContext';
-import { Exercise, DEFAULT_ELEMENTS, normalizeElement, LESSON_TYPES } from '@/lib/types';
+import { Exercise, DEFAULT_ELEMENTS, normalizeElement, LESSON_TYPES, SUB_CATEGORIES } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -38,11 +38,13 @@ export function ExerciseManager() {
   const { toast } = useToast();
 
 
-  // Unique Categories for Filter
+  // Unique Categories for Filter (Only valid ones from SUB_CATEGORIES)
   const uniqueCategories = useMemo(() => {
-    const categories = new Set(exercises.map(ex => ex.category));
-    return Array.from(categories).sort();
-  }, [exercises]);
+    // Only show sub categories that are in our new definition
+    const validSubs = new Set<string>();
+    Object.values(SUB_CATEGORIES).forEach(subs => subs.forEach(s => validSubs.add(s)));
+    return Array.from(validSubs).sort();
+  }, []);
 
   // Filtered Exercises
   const filteredExercises = useMemo(() => {
@@ -681,12 +683,29 @@ export function ExerciseManager() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="category">サブ</Label>
-                <Input 
-                  id="category" 
-                  value={formData.category} 
-                  onChange={e => setFormData({...formData, category: e.target.value})} 
-                  required
-                />
+                {SUB_CATEGORIES[formData.element || ''] ? (
+                  <Select 
+                    value={formData.category} 
+                    onValueChange={(v) => setFormData({...formData, category: v})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="サブを選択" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SUB_CATEGORIES[formData.element || ''].map(sub => (
+                        <SelectItem key={sub} value={sub}>{sub}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input 
+                    id="category" 
+                    value=""
+                    placeholder="（なし）"
+                    disabled
+                    className="bg-muted text-muted-foreground"
+                  />
+                )}
               </div>
             </div>
 
