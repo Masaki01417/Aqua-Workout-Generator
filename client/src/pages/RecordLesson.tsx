@@ -1,26 +1,41 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useApp } from '@/lib/StoreContext';
 import { Exercise, LessonRecord, GeneratedMenuItem, DEFAULT_ELEMENTS, normalizeElement } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Trash2, Save, GripVertical, Search, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
+import { Trash2, Save, GripVertical, Search, ArrowLeft, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
+const DRAFT_KEY = 'aquawalk-record-draft';
+
 export default function RecordLesson() {
-  const { exercises, addLessonRecord, addExercise } = useApp();
+  const { exercises, addLessonRecord, updateLessonRecord, lessonHistory, addExercise } = useApp();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  // URL Params for Edit Mode
+  const searchParams = new URLSearchParams(window.location.search);
+  const editId = searchParams.get('edit');
+  const isEditMode = !!editId;
+
+  // Local Date Helper
+  const getTodayString = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const [date, setDate] = useState(getTodayString());
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [participants, setParticipants] = useState<string>('');
@@ -37,6 +52,8 @@ export default function RecordLesson() {
   // Exercise Search / Add
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [categoryInputMode, setCategoryInputMode] = useState(false); // Toggle for dropdown/text
+  
   const [newExerciseData, setNewExerciseData] = useState<Partial<Exercise>>({
     element: DEFAULT_ELEMENTS[0],
     category: '',
@@ -46,6 +63,72 @@ export default function RecordLesson() {
     description: '',
     method: ''
   });
+
+  // Extract Unique Categories for Dropdown
+  const uniqueCategories = useMemo(() => {
+    const cats = new Set(exercises.map(e => e.category).filter(Boolean));
+    return Array.from(cats).sort();
+  }, [exercises]);
+
+  // Load Data (Edit Mode or Draft)
+  useEffect(() => {
+    if (isEditMode && editId) {
+      const record = lessonHistory.find(r => r.id === editId);
+      if (record) {
+        setDate(record.date); // Assumed to be YYYY-MM-DD
+        setTitle(record.title);
+        setNotes(record.notes);
+        setParticipants(record.participants ? String(record.participants) : '');
+        setDuration(String(record.durationMinutes));
+        setMode(record.mode);
+        setMaxIntensity(String(record.maxIntensity));
+        setSelectedExercises(record.exercises);
+        // Expand optional if relevant data exists
+        if (record.mode !== 'random' || record.maxIntensity !== 5) {
+            setIsOptionalOpen(true);
+        }
+      } else {
+        toast({ variant: "destructive", title: "エラー", description: "指定された履歴が見つかりません" });
+        setLocation('/history');
+      }
+    } else {
+      // Draft Check
+      const draft = localStorage.getItem(DRAFT_KEY);
+      if (draft) {
+        if (confirm("前回作成中の下書きがあります。復元しますか？")) {
+          try {
+            const d = JSON.parse(draft);
+            setDate(d.date || getTodayString());
+            setTitle(d.title || '');
+            setNotes(d.notes || '');
+            setParticipants(d.participants || '');
+            setDuration(d.duration || '30');
+            setMode(d.mode || 'random');
+            setMaxIntensity(d.maxIntensity || '5');
+            setSelectedExercises(d.selectedExercises || []);
+          } catch (e) {
+            console.error("Draft restore failed", e);
+          }
+        } else {
+          localStorage.removeItem(DRAFT_KEY);
+        }
+      }
+    }
+  }, [editId, isEditMode, lessonHistory, setLocation]);
+
+  // Auto-Save Draft
+  useEffect(() => {
+    if (!isEditMode) {
+      const timer = setTimeout(() => {
+        const draftData = {
+          date, title, notes, participants, duration, mode, maxIntensity, selectedExercises
+        };
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [date, title, notes, participants, duration, mode, maxIntensity, selectedExercises, isEditMode]);
+
 
   const filteredExercises = useMemo(() => {
     if (!searchQuery) return [];
@@ -89,15 +172,12 @@ export default function RecordLesson() {
       addExercise(ex);
     }
 
-    // Add to current list (we need an ID even if not in DB, so we generate one temp if not adding to DB, 
-    // but here we just simulate adding it. If added to DB, it gets a real ID. 
-    // If NOT added to DB, we still need an ID for the record. 
-    // Let's just generate one.
     const newId = crypto.randomUUID();
     const fullEx = { ...ex, id: newId };
     
     handleAddExercise(fullEx);
     setShowAddModal(false);
+    // Reset form
     setNewExerciseData({
         element: DEFAULT_ELEMENTS[0],
         category: '',
@@ -107,6 +187,7 @@ export default function RecordLesson() {
         description: '',
         method: ''
     });
+    setCategoryInputMode(false);
   };
 
   const handleDragEnd = (result: DropResult) => {
@@ -121,18 +202,13 @@ export default function RecordLesson() {
     setSelectedExercises(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleTimeChange = (index: number, time: string) => {
-    setSelectedExercises(prev => prev.map((item, i) => i === index ? { ...item, time } : item));
-  };
-
   const handleSave = () => {
     if (selectedExercises.length === 0) {
       toast({ variant: "destructive", title: "エラー", description: "種目が1つもありません" });
       return;
     }
 
-    const record: LessonRecord = {
-      id: crypto.randomUUID(),
+    const recordData: any = {
       date,
       title: title || `${date} のレッスン`,
       mode: mode as any,
@@ -145,18 +221,37 @@ export default function RecordLesson() {
       durationMinutes: duration ? Number(duration) : 0
     };
 
-    addLessonRecord(record);
-    toast({ title: "保存完了", description: "レッスン記録を保存しました" });
+    if (isEditMode && editId) {
+        updateLessonRecord(editId, recordData);
+        toast({ title: "更新完了", description: "レッスン記録を更新しました" });
+    } else {
+        recordData.id = crypto.randomUUID();
+        addLessonRecord(recordData);
+        toast({ title: "保存完了", description: "レッスン記録を保存しました" });
+        // Clear draft
+        localStorage.removeItem(DRAFT_KEY);
+    }
+    
     setLocation('/history');
+  };
+
+  const handleCancel = () => {
+    if (isEditMode) {
+        if (confirm("編集を破棄して戻りますか？")) {
+            setLocation('/history');
+        }
+    } else {
+        setLocation('/');
+    }
   };
 
   return (
     <div className="container mx-auto p-4 max-w-3xl pb-24">
       <div className="flex items-center gap-4 mb-6">
-        <Button variant="ghost" size="icon" onClick={() => setLocation('/')}>
+        <Button variant="ghost" size="icon" onClick={handleCancel}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
-        <h1 className="text-2xl font-bold">レッスンを記録</h1>
+        <h1 className="text-2xl font-bold">{isEditMode ? 'レッスン記録を編集' : 'レッスンを記録'}</h1>
       </div>
 
       <div className="grid gap-6">
@@ -301,6 +396,9 @@ export default function RecordLesson() {
                             <div {...provided.dragHandleProps} className="text-muted-foreground cursor-move">
                               <GripVertical className="h-5 w-5" />
                             </div>
+                            <div className="w-8 text-xs text-muted-foreground text-center font-mono">
+                                {index + 1}
+                            </div>
                             <div className="flex-1 min-w-0">
                               <div className="font-bold text-sm truncate">{item.exercise.name}</div>
                               <div className="text-xs text-muted-foreground truncate">
@@ -323,9 +421,12 @@ export default function RecordLesson() {
         </Card>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t flex justify-center z-50">
-         <Button size="lg" className="w-full max-w-md shadow-lg" onClick={handleSave}>
-           <Save className="mr-2 h-5 w-5" /> 記録を保存
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t flex justify-center z-50 gap-4">
+         <Button variant="outline" size="lg" className="flex-1 max-w-xs" onClick={handleCancel}>
+            キャンセル
+         </Button>
+         <Button size="lg" className="flex-1 max-w-xs shadow-lg" onClick={handleSave}>
+           <Save className="mr-2 h-5 w-5" /> {isEditMode ? '更新する' : '記録を保存'}
          </Button>
       </div>
 
@@ -349,17 +450,56 @@ export default function RecordLesson() {
                   </SelectContent>
                 </Select>
             </div>
+            
             <div className="space-y-2">
-                <Label>分類</Label>
-                <Input value={newExerciseData.category} onChange={e => setNewExerciseData({...newExerciseData, category: e.target.value})} placeholder="例: 基本" />
+                <Label className="flex justify-between items-center">
+                    分類 
+                    <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setCategoryInputMode(!categoryInputMode)}>
+                        {categoryInputMode ? '一覧から選択' : '手入力する'}
+                    </Button>
+                </Label>
+                {categoryInputMode ? (
+                    <Input 
+                        value={newExerciseData.category} 
+                        onChange={e => setNewExerciseData({...newExerciseData, category: e.target.value})} 
+                        placeholder="例: オリジナル" 
+                        autoFocus
+                    />
+                ) : (
+                    <Select 
+                        value={newExerciseData.category} 
+                        onValueChange={(v) => {
+                            if (v === 'custom_input') {
+                                setCategoryInputMode(true);
+                            } else {
+                                setNewExerciseData({...newExerciseData, category: v});
+                            }
+                        }}
+                    >
+                        <SelectTrigger><SelectValue placeholder="選択してください" /></SelectTrigger>
+                        <SelectContent>
+                            {uniqueCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            <SelectItem value="custom_input" className="text-muted-foreground font-bold">＋ 新規入力...</SelectItem>
+                        </SelectContent>
+                    </Select>
+                )}
             </div>
+
             <div className="space-y-2">
                 <Label>種目名</Label>
                 <Input value={newExerciseData.name} onChange={e => setNewExerciseData({...newExerciseData, name: e.target.value})} placeholder="種目名" />
             </div>
             <div className="space-y-2">
                 <Label>強度 (1-5)</Label>
-                <Input type="number" min="1" max="5" value={newExerciseData.intensity} onChange={e => setNewExerciseData({...newExerciseData, intensity: Number(e.target.value)})} />
+                <Select 
+                    value={String(newExerciseData.intensity)} 
+                    onValueChange={(v) => setNewExerciseData({...newExerciseData, intensity: Number(v)})}
+                >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        {[1,2,3,4,5].map(n => <SelectItem key={n} value={String(n)}>★{n}</SelectItem>)}
+                    </SelectContent>
+                </Select>
             </div>
           </div>
           <DialogFooter>

@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { Search, Calendar, Clock, Users, Trash2, Copy, Eye, FileOutput, ArrowLeft, Upload } from 'lucide-react';
+import { Search, Calendar, Clock, Users, Trash2, Copy, Eye, FileOutput, ArrowLeft, Upload, Edit } from 'lucide-react';
 import { useLocation } from 'wouter';
 
 export default function History() {
@@ -210,13 +210,18 @@ export default function History() {
                     </div>
                 </div>
 
-                <div className="flex justify-between items-center pt-4 border-t">
+                <div className="flex justify-between items-center pt-4 border-t gap-2">
                     <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDelete(selectedRecord.id)}>
                         <Trash2 className="h-4 w-4 mr-2" /> 削除
                     </Button>
-                    <Button onClick={() => handleDuplicate(selectedRecord)}>
-                        <Copy className="h-4 w-4 mr-2" /> テキストをコピー
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button variant="outline" onClick={() => handleDuplicate(selectedRecord)}>
+                            <Copy className="h-4 w-4 mr-2" /> テキスト
+                        </Button>
+                        <Button onClick={() => setLocation(`/record?edit=${selectedRecord.id}`)}>
+                            <Edit className="h-4 w-4 mr-2" /> 編集
+                        </Button>
+                    </div>
                 </div>
                 </>
             )}

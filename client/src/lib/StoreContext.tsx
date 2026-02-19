@@ -16,6 +16,7 @@ interface AppContextType {
   resetDB: () => void;
   importExercises: (data: Exercise[]) => void;
   addLessonRecord: (record: LessonRecord) => void;
+  updateLessonRecord: (id: string, record: Partial<LessonRecord>) => void;
   deleteLessonRecord: (id: string) => void;
   importHistory: (data: LessonRecord[]) => void;
 }
@@ -113,6 +114,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setLessonHistory(prev => [record, ...prev]);
   };
 
+  const updateLessonRecord = (id: string, updates: Partial<LessonRecord>) => {
+    setLessonHistory(prev => prev.map(r => r.id === id ? { ...r, ...updates } : r));
+  };
+
   const deleteLessonRecord = (id: string) => {
     setLessonHistory(prev => prev.filter(r => r.id !== id));
   };
@@ -137,6 +142,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       resetDB,
       importExercises,
       addLessonRecord,
+      updateLessonRecord,
       deleteLessonRecord,
       importHistory
     }}>
