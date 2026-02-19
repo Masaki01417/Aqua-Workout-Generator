@@ -229,41 +229,43 @@ export function generateMenu(
   // --- 5. SORT MAIN SELECTION (Configuration Mode) ---
   if (settings.configurationMode === 'mountain') {
       const mountainPriority: Record<string, number> = {
-          "基本移動": 0,
-          "上半身（筋刺激）": 10, 
-          "下半身（筋刺激）": 11,
-          "コンビネーション": 12,
-          
-          "有酸素": 20,
+          "基本移動": 0, // Should stay separate but for sorting logic
+          "関節可動域": 10,
+          "上半身（筋刺激）": 20, 
+          "下半身（筋刺激）": 21,
           
           "体幹": 30,
+
+          // Peak Area
+          "有酸素": 40,
+          "コンビネーション": 41,
           
-          "バランス": 40,
-          "ヌードル": 41, // If any left
-          "脳トレ": 42,
-          "関節可動域": 43,
+          "バランス": 50,
+          "ヌードル": 51, // If any
+          "脳トレ": 60,
           
           "クールダウン": 90,
           "整理体操": 99
       };
       mainSelection.sort((a, b) => (mountainPriority[a.element] ?? 45) - (mountainPriority[b.element] ?? 45));
   } else {
-      // Standard
+      // Standard (王道) - Default
       const standardPriority: Record<string, number> = {
           "基本移動": 0,
-          "上半身（筋刺激）": 10, 
-          "下半身（筋刺激）": 20,
+          "関節可動域": 10,
+          
+          "上半身（筋刺激）": 20, 
+          "下半身（筋刺激）": 21,
           
           "体幹": 30,
           
-          "有酸素": 40,
-          "コンビネーション": 41,
+          "コンビネーション": 40,
+          "有酸素": 41, // Slightly later than mountain
           
           "バランス": 50,
-          "ヌードル": 51, // If any left
+          "ヌードル": 51, // If any
           
           "脳トレ": 60,
-          "関節可動域": 61,
           
           "クールダウン": 90,
           "整理体操": 99
