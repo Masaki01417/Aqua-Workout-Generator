@@ -316,7 +316,7 @@ export function ExerciseManager() {
       // SINCE I CANNOT MOVE FILES IN MOCKUP MODE EASILY (I can write, but I don't have the source),
       // I will add the button. If the file isn't there, it will fail gracefully.
       
-      const response = await fetch('/水中ウォーキングLab_完全版マスター.csv'); 
+      const response = await fetch('/master_exercises.csv'); 
       // Trying root first (public folder). If user uploaded to Repl, it might not be in public.
       
       if (!response.ok) {
@@ -399,7 +399,7 @@ export function ExerciseManager() {
           <div className="flex flex-wrap gap-2 w-full md:w-auto">
             {/* New Master Import Button */}
             <Button variant="default" size="sm" onClick={handleMasterImport} className="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700">
-              <FileUp className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">完全版マスター取込</span>
+              <FileUp className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">マスターデータ取込</span>
             </Button>
             {/* Hidden Input for Master Import */}
             <input 
