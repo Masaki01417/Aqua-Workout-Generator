@@ -8,19 +8,21 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Trash2, Edit, Plus, Upload, Download, RotateCcw, FileUp, Search, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDebounce } from '@/hooks/use-debounce';
+import { Switch } from '@/components/ui/switch';
 
 export function ExerciseManager() {
-  const { exercises, addExercise, updateExercise, deleteExercise, resetDB, importExercises } = useApp();
+  const { exercises, addExercise, updateExercise, deleteExercise, resetDB, importExercises, toggleFavorite, isFavorite } = useApp();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   
   // Search & Pagination State
   const [searchTerm, setSearchTerm] = useState('');
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 50;
@@ -37,6 +39,10 @@ export function ExerciseManager() {
   const filteredExercises = useMemo(() => {
     let result = exercises;
 
+    if (showFavoritesOnly) {
+      result = result.filter(ex => isFavorite(ex.id));
+    }
+
     if (debouncedSearchTerm) {
       const lowerTerm = debouncedSearchTerm.toLowerCase();
       result = result.filter(ex => 
@@ -51,7 +57,7 @@ export function ExerciseManager() {
     
     // Reset to page 1 if search changes (handled in useEffect or just here naturally if page > totalPages)
     return result;
-  }, [exercises, debouncedSearchTerm]);
+  }, [exercises, debouncedSearchTerm, showFavoritesOnly, isFavorite]);
 
   // Pagination Logic
   const totalPages = Math.ceil(filteredExercises.length / ITEMS_PER_PAGE);
@@ -67,7 +73,7 @@ export function ExerciseManager() {
   // Reset page when search term changes
   useMemo(() => {
      if (currentPage !== 1) setCurrentPage(1);
-  }, [debouncedSearchTerm]);
+  }, [debouncedSearchTerm, showFavoritesOnly]);
 
 
   // Form state
@@ -370,14 +376,27 @@ export function ExerciseManager() {
 
         {/* Search and Count */}
         <div className="mt-4 flex flex-col sm:flex-row gap-4 items-center justify-between">
-           <div className="relative w-full sm:w-72">
-             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-             <Input 
-               placeholder="検索 (種目名, 分類, 要素...)" 
-               className="pl-8"
-               value={searchTerm}
-               onChange={(e) => setSearchTerm(e.target.value)}
-             />
+           <div className="relative w-full sm:w-auto flex items-center gap-2">
+             <div className="relative flex-1 sm:min-w-[200px]">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input 
+                  placeholder="検索 (種目名, 分類, 要素...)" 
+                  className="pl-8"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+             </div>
+             <div className="flex items-center space-x-2 border p-2 rounded-md bg-white">
+                <Switch 
+                  id="fav-mode" 
+                  checked={showFavoritesOnly} 
+                  onCheckedChange={setShowFavoritesOnly} 
+                />
+                <Label htmlFor="fav-mode" className="text-xs cursor-pointer flex items-center gap-1">
+                  <Star className={`h-3 w-3 ${showFavoritesOnly ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'}`} />
+                  <span className="hidden sm:inline">お気に入りのみ</span>
+                </Label>
+             </div>
            </div>
            <div className="text-sm text-muted-foreground whitespace-nowrap w-full sm:w-auto text-right">
              表示: {paginatedExercises.length} / 全{filteredExercises.length}件
@@ -392,6 +411,7 @@ export function ExerciseManager() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-[50px] text-center">⭐</TableHead>
                   <TableHead className="w-[120px]">要素</TableHead>
                   <TableHead className="w-[100px]">分類</TableHead>
                   <TableHead>種目名</TableHead>
@@ -407,6 +427,16 @@ export function ExerciseManager() {
                     className="cursor-pointer hover:bg-muted/50 transition-colors"
                     onClick={(e) => handleDetailOpen(ex, e)}
                   >
+                    <TableCell className="text-center p-0" onClick={(e) => e.stopPropagation()}>
+                       <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-8 w-8 p-0"
+                        onClick={() => toggleFavorite(ex.id)}
+                       >
+                         <Star className={`h-4 w-4 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
+                       </Button>
+                    </TableCell>
                     <TableCell className="font-medium text-xs">{ex.element}</TableCell>
                     <TableCell className="text-xs">{ex.category}</TableCell>
                     <TableCell className="font-bold text-primary">{ex.name}</TableCell>
@@ -442,7 +472,15 @@ export function ExerciseManager() {
                   onClick={(e) => handleDetailOpen(ex, e as any)}
                >
                  <div className="flex justify-between items-start mb-2">
-                   <div className="flex gap-2 flex-wrap">
+                   <div className="flex gap-2 flex-wrap items-center">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-6 w-6 p-0 mr-1"
+                        onClick={(e) => { e.stopPropagation(); toggleFavorite(ex.id); }}
+                      >
+                         <Star className={`h-4 w-4 ${isFavorite(ex.id) ? 'fill-yellow-500 text-yellow-500' : 'text-gray-300'}`} />
+                      </Button>
                       <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                         {ex.element}
                       </span>

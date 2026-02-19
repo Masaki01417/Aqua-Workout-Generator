@@ -4,11 +4,13 @@ import { Exercise, INITIAL_EXERCISES, GenerationSettings, DEFAULT_SETTINGS, Less
 const STORAGE_KEY_DB = 'aquawalk-db-v1';
 const STORAGE_KEY_SETTINGS = 'aquawalk-settings-v1';
 const STORAGE_KEY_HISTORY = 'aquawalk-history-v1';
+const STORAGE_KEY_FAVORITES = 'aquawalk-favorites-v1';
 
 interface AppContextType {
   exercises: Exercise[];
   settings: GenerationSettings;
   lessonHistory: LessonRecord[];
+  favoriteIds: string[];
   setSettings: (s: GenerationSettings) => void;
   addExercise: (e: Omit<Exercise, 'id'>) => void;
   updateExercise: (id: string, e: Partial<Exercise>) => void;
@@ -19,6 +21,8 @@ interface AppContextType {
   updateLessonRecord: (id: string, record: Partial<LessonRecord>) => void;
   deleteLessonRecord: (id: string) => void;
   importHistory: (data: LessonRecord[]) => void;
+  toggleFavorite: (id: string) => void;
+  isFavorite: (id: string) => boolean;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -27,33 +31,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [exercises, setExercises] = useState<Exercise[]>(INITIAL_EXERCISES);
   const [settings, setSettings] = useState<GenerationSettings>(DEFAULT_SETTINGS);
   const [lessonHistory, setLessonHistory] = useState<LessonRecord[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     const savedDB = localStorage.getItem(STORAGE_KEY_DB);
     const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+    const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+    const savedFavorites = localStorage.getItem(STORAGE_KEY_FAVORITES);
 
     if (savedDB) {
       try {
         const parsedDB = JSON.parse(savedDB);
-        // If the DB looks like it's from the old version (small number of items) 
-        // or user wants to force update, we might want to merge or replace.
-        // For this specific request, let's prioritize the new INITIAL_EXERCISES structure
-        // but try to keep user additions if possible.
-        // However, the user request implies a "fix" of the DB structure.
-        // Simplest safe approach: If the saved DB has "Old" elements not in the new list, 
-        // we might want to prompt reset, but automatically extending INITIAL_EXERCISES is safer for a mockup.
-        
-        // Let's just use the saved DB if it exists, BUT the user asked to "Add all additional materials... to initial DB".
-        // To ensure the user sees the new data, we should probably check if the saved DB is "stale" or just
-        // rely on the user hitting "Reset". 
-        // *Better approach for this request*: Since the user asked to "register all additional materials", 
-        // I will force the initial load to use INITIAL_EXERCISES if the local storage count is low 
-        // OR just rely on the user manually resetting.
-        
-        // Actually, let's merge INITIAL_EXERCISES with savedDB to ensure new items appear, avoiding duplicates by ID.
-        // Since I gave new IDs to INITIAL_EXERCISES, this might duplicate if I'm not careful.
-        // Let's just trust local storage for persistence. The user can hit "Reset" to get the new full list.
         setExercises(parsedDB);
       } catch (e) {
         console.error("Failed to parse DB", e);
@@ -68,6 +57,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSettings(JSON.parse(savedSettings));
       } catch (e) {
         console.error("Failed to parse settings", e);
+      }
+    }
+
+    if (savedHistory) {
+      try {
+        setLessonHistory(JSON.parse(savedHistory));
+      } catch (e) {
+        console.error("Failed to parse history", e);
+      }
+    }
+
+    if (savedFavorites) {
+      try {
+        setFavoriteIds(JSON.parse(savedFavorites));
+      } catch (e) {
+        console.error("Failed to parse favorites", e);
       }
     }
     
@@ -85,6 +90,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
     }
   }, [settings, isLoaded]);
+
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(lessonHistory));
+    }
+  }, [lessonHistory, isLoaded]);
+
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem(STORAGE_KEY_FAVORITES, JSON.stringify(favoriteIds));
+    }
+  }, [favoriteIds, isLoaded]);
 
   const addExercise = (exercise: Omit<Exercise, 'id'>) => {
     const newExercise = { ...exercise, id: crypto.randomUUID() };
@@ -130,11 +147,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const toggleFavorite = (id: string) => {
+    setFavoriteIds(prev => {
+      if (prev.includes(id)) {
+        return prev.filter(fid => fid !== id);
+      } else {
+        return [...prev, id];
+      }
+    });
+  };
+
+  const isFavorite = (id: string) => favoriteIds.includes(id);
+
   return (
     <AppContext.Provider value={{
       exercises,
       settings,
       lessonHistory,
+      favoriteIds,
       setSettings,
       addExercise,
       updateExercise,
@@ -144,7 +174,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addLessonRecord,
       updateLessonRecord,
       deleteLessonRecord,
-      importHistory
+      importHistory,
+      toggleFavorite,
+      isFavorite
     }}>
       {children}
     </AppContext.Provider>
