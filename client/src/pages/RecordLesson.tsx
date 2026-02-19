@@ -14,7 +14,26 @@ import { useLocation } from 'wouter';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
+
 const DRAFT_KEY = 'aquawalk-record-draft';
+
+// Helper functions
+const getTodayString = () => {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const normalizeDate = (dateStr: string) => {
+    if (!dateStr) return getTodayString();
+    const parts = dateStr.split('-');
+    if (parts.length === 3) {
+        return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+    }
+    return dateStr;
+};
 
 export default function RecordLesson() {
   const { exercises, addLessonRecord, updateLessonRecord, lessonHistory, addExercise } = useApp();
@@ -25,15 +44,6 @@ export default function RecordLesson() {
   const searchParams = new URLSearchParams(window.location.search);
   const editId = searchParams.get('edit');
   const isEditMode = !!editId;
-
-  // Local Date Helper
-  const getTodayString = () => {
-    const d = new Date();
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   const [date, setDate] = useState(getTodayString());
   const [title, setTitle] = useState('');
@@ -70,51 +80,61 @@ export default function RecordLesson() {
     return Array.from(cats).sort();
   }, [exercises]);
 
-  // Load Data (Edit Mode or Draft)
+  // Load Data: Edit Mode
   useEffect(() => {
-    if (isEditMode && editId) {
-      const record = lessonHistory.find(r => r.id === editId);
-      if (record) {
-        setDate(record.date); // Assumed to be YYYY-MM-DD
-        setTitle(record.title);
-        setNotes(record.notes);
-        setParticipants(record.participants ? String(record.participants) : '');
-        setDuration(String(record.durationMinutes));
-        setMode(record.mode);
-        setMaxIntensity(String(record.maxIntensity));
-        setSelectedExercises(record.exercises);
-        // Expand optional if relevant data exists
-        if (record.mode !== 'random' || record.maxIntensity !== 5) {
-            setIsOptionalOpen(true);
-        }
-      } else {
-        toast({ variant: "destructive", title: "エラー", description: "指定された履歴が見つかりません" });
-        setLocation('/history');
+    if (!isEditMode || !editId) return;
+    if (lessonHistory.length === 0) return; // Wait for data load
+
+    const record = lessonHistory.find(r => r.id === editId);
+    if (record) {
+      setDate(normalizeDate(record.date)); 
+      setTitle(record.title);
+      setNotes(record.notes);
+      setParticipants(record.participants ? String(record.participants) : '');
+      setDuration(String(record.durationMinutes));
+      setMode(record.mode);
+      setMaxIntensity(String(record.maxIntensity));
+      setSelectedExercises(record.exercises);
+      
+      if (record.mode !== 'random' || record.maxIntensity !== 5) {
+          setIsOptionalOpen(true);
       }
     } else {
-      // Draft Check
-      const draft = localStorage.getItem(DRAFT_KEY);
-      if (draft) {
-        if (confirm("前回作成中の下書きがあります。復元しますか？")) {
-          try {
-            const d = JSON.parse(draft);
-            setDate(d.date || getTodayString());
-            setTitle(d.title || '');
-            setNotes(d.notes || '');
-            setParticipants(d.participants || '');
-            setDuration(d.duration || '30');
-            setMode(d.mode || 'random');
-            setMaxIntensity(d.maxIntensity || '5');
-            setSelectedExercises(d.selectedExercises || []);
-          } catch (e) {
-            console.error("Draft restore failed", e);
-          }
-        } else {
-          localStorage.removeItem(DRAFT_KEY);
-        }
-      }
+      // Only redirect if we are sure data is loaded and record is missing
+      // But checking lessonHistory.length > 0 handles the wait
+      toast({ variant: "destructive", title: "エラー", description: "指定された履歴が見つかりません" });
+      setLocation('/history');
     }
-  }, [editId, isEditMode, lessonHistory, setLocation]);
+  }, [editId, isEditMode, lessonHistory, setLocation]); // lessonHistory included but guarded by logic
+
+  // Load Data: Draft (New Mode Only) - Run ONCE on mount
+  useEffect(() => {
+    if (isEditMode) return;
+    
+    const draft = localStorage.getItem(DRAFT_KEY);
+    if (draft) {
+      // Small delay to ensure UI is ready
+      setTimeout(() => {
+          if (confirm("前回作成中の下書きがあります。復元しますか？")) {
+            try {
+              const d = JSON.parse(draft);
+              setDate(normalizeDate(d.date));
+              setTitle(d.title || '');
+              setNotes(d.notes || '');
+              setParticipants(d.participants || '');
+              setDuration(d.duration || '30');
+              setMode(d.mode || 'random');
+              setMaxIntensity(d.maxIntensity || '5');
+              setSelectedExercises(d.selectedExercises || []);
+            } catch (e) {
+              console.error("Draft restore failed", e);
+            }
+          } else {
+            localStorage.removeItem(DRAFT_KEY);
+          }
+      }, 100);
+    }
+  }, [isEditMode]);
 
   // Auto-Save Draft
   useEffect(() => {
@@ -263,7 +283,7 @@ export default function RecordLesson() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>日付</Label>
-                <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+                <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="min-w-[150px]" />
               </div>
               <div className="space-y-2">
                 <Label>所要時間 (分)</Label>
