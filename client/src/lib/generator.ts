@@ -196,25 +196,44 @@ export function generateMenu(
   // --- 5. SORT MAIN SELECTION (Configuration Mode) ---
   if (settings.configurationMode === 'mountain') {
       const mountainPriority: Record<string, number> = {
-          "基本移動": 0, // Should not be here
-          "上半身（筋刺激）": 10, "下半身（筋刺激）": 11, "水中ダンベル": 12, "ミット": 13, "定位置トレーニング": 14,
-          "有酸素": 20, "抵抗操作": 21,
+          "基本移動": 0,
+          "上半身（筋刺激）": 10, 
+          "下半身（筋刺激）": 11,
+          "コンビネーション": 12,
+          
+          "有酸素": 20,
+          
           "体幹": 30,
-          "バランス": 40, "ヌードル": 41, "脳トレ": 42, "コンビネーション": 43, "指・神経刺激": 44,
-          "呼吸系": 50, "整理体操": 99
+          
+          "バランス": 40,
+          "ヌードル": 41, // If any left
+          "脳トレ": 42,
+          "関節可動域": 43,
+          
+          "クールダウン": 90,
+          "整理体操": 99
       };
       mainSelection.sort((a, b) => (mountainPriority[a.element] ?? 45) - (mountainPriority[b.element] ?? 45));
   } else {
       // Standard
       const standardPriority: Record<string, number> = {
           "基本移動": 0,
-          "上半身（筋刺激）": 10, "水中ダンベル": 11, "ミット": 12,
+          "上半身（筋刺激）": 10, 
           "下半身（筋刺激）": 20,
-          "体幹": 30, "定位置トレーニング": 31,
-          "有酸素": 40, "抵抗操作": 41,
-          "バランス": 50, "ヌードル": 51,
-          "脳トレ": 60, "コンビネーション": 61, "指・神経刺激": 62,
-          "呼吸系": 70, "整理体操": 99
+          
+          "体幹": 30,
+          
+          "有酸素": 40,
+          "コンビネーション": 41,
+          
+          "バランス": 50,
+          "ヌードル": 51, // If any left
+          
+          "脳トレ": 60,
+          "関節可動域": 61,
+          
+          "クールダウン": 90,
+          "整理体操": 99
       };
       mainSelection.sort((a, b) => (standardPriority[a.element] ?? 65) - (standardPriority[b.element] ?? 65));
   }
