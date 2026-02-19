@@ -13,7 +13,7 @@ export interface Exercise {
   method?: string; // New field for detailed method
 }
 
-export type GenerationMode = 'random' | 'balance' | 'template' | 'ratio';
+export type GenerationMode = 'random' | 'balance' | 'template';
 
 export interface ElementRequirement {
   element: ExerciseElement;
@@ -46,7 +46,6 @@ export interface GenerationSettings {
   mode: GenerationMode;
   selectedElements: ExerciseElement[];
   balanceRequirements: Record<string, number>; // Element -> minCount
-  ratioRequirements: Record<string, number>; // Element -> percentage (0-100)
   templateSteps: TemplateStep[];
 }
 
@@ -165,6 +164,5 @@ export const DEFAULT_SETTINGS: GenerationSettings = {
   mode: 'random',
   selectedElements: [...DEFAULT_ELEMENTS],
   balanceRequirements: Object.fromEntries(DEFAULT_ELEMENTS.map(e => [e, 0])),
-  ratioRequirements: Object.fromEntries(DEFAULT_ELEMENTS.map(e => [e, 0])),
   templateSteps: []
 };
