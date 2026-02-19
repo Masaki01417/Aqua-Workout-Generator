@@ -212,7 +212,7 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
         ) : (
           <div className="print-section bg-white p-2 md:p-4 rounded-md shadow-sm border print:shadow-none print:border-none">
             <div className="mb-4 hidden print:block">
-              <h1 className="text-2xl font-bold mb-2">水中ウォーキング レッスンメニュー</h1>
+              <h1 className="text-2xl font-bold mb-2">水中運動 レッスンメニュー</h1>
               <p className="text-sm text-gray-500">作成日: {new Date().toLocaleDateString()}</p>
             </div>
             

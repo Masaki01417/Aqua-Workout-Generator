@@ -1,7 +1,7 @@
 {
   "name": "AquaWalk Pro",
   "short_name": "AquaWalk",
-  "description": "水中ウォーキングのレッスンメニューを自動生成するプロフェッショナルツール",
+  "description": "水中運動のレッスンメニューを自動生成するプロフェッショナルツール",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

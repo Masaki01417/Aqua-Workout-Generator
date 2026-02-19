@@ -296,7 +296,7 @@ export default function RecordLesson() {
             
             <div className="space-y-2">
               <Label>タイトル (任意)</Label>
-              <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="例: 初級ウォーキングクラス" />
+              <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="例: 初級アクアクラス" />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
