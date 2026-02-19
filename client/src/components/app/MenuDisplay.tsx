@@ -3,7 +3,7 @@ import { useApp } from '@/lib/StoreContext';
 import { GeneratedMenuItem, Exercise, LessonRecord } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Printer, Copy, FileOutput, RefreshCw, SortAsc, LayoutList, GripVertical, Save } from 'lucide-react';
+import { Printer, Copy, FileOutput, RefreshCw, SortAsc, LayoutList, GripVertical, Save, ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -16,16 +16,22 @@ interface MenuDisplayProps {
   error?: string;
 }
 
-type SortOption = 'generated' | 'element' | 'category' | 'intensity_asc' | 'intensity_desc';
+type SortOption = 'main' | 'sub';
 
 export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
   const { toast } = useToast();
   const { addLessonRecord } = useApp();
-  const [sortOption, setSortOption] = useState<SortOption>('generated');
+  const [sortOption, setSortOption] = useState<SortOption>('main');
   
-  // Detail Modal State
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
+  // Expanded items state for inline details
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
+
+  const toggleExpand = (id: string) => {
+    setExpandedItems(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
 
   const handleSaveRecord = () => {
     if (items.length === 0) return;
@@ -72,89 +78,62 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
   };
 
   const handleRowClick = (exercise: Exercise) => {
-    setSelectedExercise(exercise);
-    setDetailOpen(true);
+    // Deprecated modal opening in favor of inline expansion
+    // kept for reference if needed, but UI now uses expansion
   };
 
-  // Sorting Logic
-  const sortedItems = useMemo(() => {
+  // Grouping Logic
+  const groupedItems = useMemo(() => {
     if (items.length === 0) return [];
-    
-    // Always keep Cooldown at the end if it exists
+
+    // Separate Cooldown
     const mainItems = items.filter(i => i.exercise.id !== 'cooldown');
     const cooldownItem = items.find(i => i.exercise.id === 'cooldown');
 
-    let sorted = [...mainItems];
+    // 1. Group by Main Element (preserving generation order)
+    // We iterate and create new groups when element changes
+    const groups: { element: string; items: GeneratedMenuItem[] }[] = [];
+    
+    if (mainItems.length > 0) {
+        let currentGroup = { element: mainItems[0].exercise.element, items: [mainItems[0]] };
+        
+        for (let i = 1; i < mainItems.length; i++) {
+            const item = mainItems[i];
+            if (item.exercise.element === currentGroup.element) {
+                currentGroup.items.push(item);
+            } else {
+                groups.push(currentGroup);
+                currentGroup = { element: item.exercise.element, items: [item] };
+            }
+        }
+        groups.push(currentGroup);
+    }
 
-    switch (sortOption) {
-      case 'element':
-        sorted.sort((a, b) => a.exercise.element.localeCompare(b.exercise.element));
-        break;
-      case 'category':
-        sorted.sort((a, b) => a.exercise.category.localeCompare(b.exercise.category));
-        break;
-      case 'intensity_asc':
-        sorted.sort((a, b) => a.exercise.intensity - b.exercise.intensity);
-        break;
-      case 'intensity_desc':
-        sorted.sort((a, b) => b.exercise.intensity - a.exercise.intensity);
-        break;
-      case 'generated':
-      default:
-        // Keep original order
-        break;
+    // 2. If 'sub' sort, sort INSIDE the groups by category
+    if (sortOption === 'sub') {
+        groups.forEach(group => {
+            // Sort logic: Category defined -> Category undefined/empty
+            // Actually requirement says: Group by Sub.
+            // We don't just sort, we might need a nested structure for rendering.
+            // But for simple sorting:
+            group.items.sort((a, b) => {
+                const catA = a.exercise.category || '';
+                const catB = b.exercise.category || '';
+                if (catA === catB) return 0;
+                if (!catA) return 1; // Empty at end
+                if (!catB) return -1;
+                return catA.localeCompare(catB);
+            });
+        });
     }
 
     if (cooldownItem) {
-      sorted.push(cooldownItem);
+        // Append cooldown as its own group or just at the end
+        groups.push({ element: 'クールダウン', items: [cooldownItem] });
     }
 
-    return sorted;
+    return groups;
   }, [items, sortOption]);
-
-  // Grouping Logic for "Block Display"
-  // We only group if sorting by Element (to make clean blocks) or if requested "Block Display" mode
-  // The requirement says "Group by element block header".
-  // This makes the most sense when sorted by Element, or just strictly grouping regardless of sort?
-  // Usually grouping implies sorting by group key.
-  // Let's implement a grouped view that overrides the list view if "Grouped" is active.
-  // BUT the prompt asks for "Block display" AND "Sort button". 
-  // Let's render the list, but inject headers when the Element changes, 
-  // ONLY if we are sorted by 'element' OR if we just force grouping visual style.
-  // Actually, "Element Block Header" implies we should group by Element.
-  // If the user sorts by Intensity, breaking it into Element blocks might be confusing if items are scattered.
-  // Let's assume the "Block Display" is primarily for the Element view.
-  // However, to make it robust: If sort is 'generated', we just show the list.
-  // If sort is 'element', we definitely show headers.
-  
-  // Let's create a render helper.
-  const renderList = () => {
-    let lastElement = '';
-    
-    return sortedItems.map((item, idx) => {
-      const isCooldown = item.exercise.id === 'cooldown';
-      const showHeader = sortOption === 'element' && item.exercise.element !== lastElement && !isCooldown;
-      
-      if (showHeader) {
-        lastElement = item.exercise.element;
-        // Count items in this group
-        const count = sortedItems.filter(i => i.exercise.element === lastElement).length;
-        
-        return (
-          <div key={`group-${lastElement}-${idx}`} className="contents">
-            <TableRow className="bg-muted/80 hover:bg-muted/80">
-              <TableCell colSpan={6} className="py-2 font-bold text-primary">
-                ── {lastElement} （{count}種）──
-              </TableCell>
-            </TableRow>
-            <MenuRow item={item} onClick={() => handleRowClick(item.exercise)} />
-          </div>
-        );
-      }
-
-      return <MenuRow key={idx} item={item} onClick={() => handleRowClick(item.exercise)} />;
-    });
-  };
 
   return (
     <Card className="h-full border-none shadow-none bg-transparent flex flex-col">
@@ -170,9 +149,8 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
                    <SelectValue placeholder="並び替え" />
                  </SelectTrigger>
                  <SelectContent>
-                   <SelectItem value="generated">生成順</SelectItem>
-                   <SelectItem value="element">要素順 (ブロック)</SelectItem>
-                   <SelectItem value="category">分類順</SelectItem>
+                   <SelectItem value="main">メイン順</SelectItem>
+                   <SelectItem value="sub">サブ順</SelectItem>
                  </SelectContent>
                </Select>
              </div>
@@ -216,63 +194,94 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
               <p className="text-sm text-gray-500">作成日: {new Date().toLocaleDateString()}</p>
             </div>
             
-            {/* Desktop Table View */}
-            <div className="hidden md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/50 print:bg-gray-100">
-                    <TableHead className="w-[80px]">時間</TableHead>
-                    <TableHead className="w-[120px]">要素</TableHead>
-                    <TableHead className="w-[100px] hidden lg:table-cell print:table-cell">分類</TableHead>
-                    <TableHead className="font-bold text-primary">種目名</TableHead>
-                    <TableHead className="hidden lg:table-cell print:table-cell">ポイント</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {renderList()}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Mobile Card View */}
-            <div className="md:hidden space-y-3">
-              {sortedItems.map((item, idx) => {
-                 const isCooldown = item.exercise.id === 'cooldown';
-                 const showHeader = sortOption === 'element' && (idx === 0 || item.exercise.element !== sortedItems[idx-1].exercise.element) && !isCooldown;
+            {/* Block Layout View */}
+            <div className="space-y-6">
+               {groupedItems.map((group, groupIdx) => {
+                 // Calculate unique sub categories for Sub Sort display
+                 const subGroups: Record<string, GeneratedMenuItem[]> = {};
+                 const noSubItems: GeneratedMenuItem[] = [];
                  
+                 if (sortOption === 'sub') {
+                    group.items.forEach(item => {
+                        if (item.exercise.category) {
+                            if (!subGroups[item.exercise.category]) subGroups[item.exercise.category] = [];
+                            subGroups[item.exercise.category].push(item);
+                        } else {
+                            noSubItems.push(item);
+                        }
+                    });
+                 }
+
                  return (
-                   <div key={idx}>
-                     {showHeader && (
-                       <div className="py-2 px-1 font-bold text-primary text-sm bg-muted/30 rounded-sm mb-2 mt-4">
-                         ── {item.exercise.element} ──
-                       </div>
-                     )}
-                     <div 
-                        className={`p-4 rounded-lg border ${isCooldown ? 'bg-blue-50 border-blue-200' : 'bg-card border-border'} shadow-sm active:scale-[0.98] transition-transform`}
-                        onClick={() => handleRowClick(item.exercise)}
-                     >
-                       <div className="flex justify-between items-start mb-2">
-                         <div className="flex items-center gap-2">
-                           <span className="font-mono text-lg font-bold text-primary/80 bg-primary/10 px-2 rounded">
-                             {item.time}
-                           </span>
-                           {!isCooldown && (
-                             <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                               {item.exercise.element}
-                             </span>
-                           )}
-                         </div>
-                       </div>
-                       
-                       <h3 className="font-bold text-lg mb-1">{item.exercise.name}</h3>
-                       
-                       <div className="text-sm text-muted-foreground line-clamp-2">
-                         {item.exercise.points}
-                       </div>
+                   <div key={groupIdx} className="border-l-4 border-primary/50 pl-4">
+                     {/* Main Block Header */}
+                     <h3 className="font-bold text-lg text-primary mb-2 flex items-center">
+                       {group.element} <span className="ml-2 text-sm text-muted-foreground bg-slate-100 px-2 py-0.5 rounded-full">({group.items.length})</span>
+                     </h3>
+
+                     {/* Content */}
+                     <div className="space-y-3">
+                       {sortOption === 'main' ? (
+                          // Main Sort: Simple List
+                          group.items.map((item, idx) => (
+                            <ExpandableMenuRow 
+                                key={item.exercise.id + idx} 
+                                item={item} 
+                                index={idx + 1} // Index within block? or global? Usually block index is fine
+                                expanded={!!expandedItems[item.exercise.id + idx]}
+                                onToggle={() => toggleExpand(item.exercise.id + idx)}
+                            />
+                          ))
+                       ) : (
+                          // Sub Sort: Grouped by Sub
+                          <>
+                             {Object.entries(subGroups).map(([subName, subItems]) => (
+                               <div key={subName} className="mb-3">
+                                 {/* Sub Header */}
+                                 {/* Requirement: "If only 1 item, header optional". Let's show it for clarity if consistent. */}
+                                 <h4 className="font-medium text-sm text-foreground/80 mb-1 ml-1 flex items-center">
+                                   <span className="w-1.5 h-1.5 bg-secondary rounded-full mr-2"></span>
+                                   {subName} <span className="text-xs text-muted-foreground ml-1">({subItems.length})</span>
+                                 </h4>
+                                 <div className="pl-2 space-y-2 border-l border-dashed border-gray-200 ml-1.5">
+                                   {subItems.map((item, idx) => (
+                                      <ExpandableMenuRow 
+                                          key={item.exercise.id + idx} 
+                                          item={item} 
+                                          index={idx + 1} // Maybe global index is confusing here, local index is better
+                                          expanded={!!expandedItems[item.exercise.id + idx]}
+                                          onToggle={() => toggleExpand(item.exercise.id + idx)}
+                                      />
+                                   ))}
+                                 </div>
+                               </div>
+                             ))}
+                             
+                             {/* Items with no sub category */}
+                             {noSubItems.length > 0 && (
+                                <div className="mb-3">
+                                   {Object.keys(subGroups).length > 0 && (
+                                     <h4 className="font-medium text-sm text-muted-foreground mb-1 ml-1">その他</h4>
+                                   )}
+                                   <div className={`space-y-2 ${Object.keys(subGroups).length > 0 ? 'pl-2 border-l border-dashed border-gray-200 ml-1.5' : ''}`}>
+                                     {noSubItems.map((item, idx) => (
+                                        <ExpandableMenuRow 
+                                            key={item.exercise.id + idx} 
+                                            item={item} 
+                                            index={idx + 1}
+                                            expanded={!!expandedItems[item.exercise.id + idx]}
+                                            onToggle={() => toggleExpand(item.exercise.id + idx)}
+                                        />
+                                     ))}
+                                   </div>
+                                </div>
+                             )}
+                          </>
+                       )}
                      </div>
                    </div>
                  );
-              })}
+               })}
             </div>
             
             <div className="mt-8 pt-4 border-t hidden print:block text-xs text-gray-400">
@@ -282,82 +291,72 @@ export function MenuDisplay({ items, onRegenerate, error }: MenuDisplayProps) {
         )}
       </CardContent>
 
-      {/* Detail View Dialog */}
-      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="p-6 pb-2">
-            <DialogTitle className="flex flex-col gap-2">
-               <div className="flex items-center gap-2 flex-wrap">
-                 <span className="text-xs font-normal px-2 py-1 bg-muted rounded-full text-muted-foreground">
-                   {selectedExercise?.element}
-                 </span>
-                 <span className="text-xs font-normal px-2 py-1 bg-muted rounded-full text-muted-foreground">
-                   {selectedExercise?.category}
-                 </span>
-               </div>
-               <span className="text-xl font-bold text-primary leading-tight">
-                 {selectedExercise?.name}
-               </span>
-            </DialogTitle>
-            <DialogDescription className="hidden">Exercise Details</DialogDescription>
-          </DialogHeader>
-          
-          <ScrollArea className="flex-1 px-6 py-2">
-            <div className="space-y-6 pb-6">
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
-                <h4 className="font-bold text-blue-800 mb-2 flex items-center">
-                  <span className="mr-2">💡</span> ポイント
-                </h4>
-                <p className="text-blue-900 leading-relaxed font-medium">
-                  {selectedExercise?.points || 'なし'}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <h4 className="font-bold border-b pb-2 text-lg">説明・やり方</h4>
-                {selectedExercise?.method ? (
-                  <p className="whitespace-pre-wrap leading-relaxed text-foreground/90">
-                    {selectedExercise.method}
-                  </p>
-                ) : (
-                  <p className="text-muted-foreground leading-relaxed">
-                    {selectedExercise?.description || '説明はありません'}
-                  </p>
-                )}
-              </div>
-            </div>
-          </ScrollArea>
-          
-          <div className="p-4 border-t bg-muted/10">
-            <Button className="w-full" onClick={() => setDetailOpen(false)}>閉じる</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Detail Dialog removed, logic replaced by ExpandableMenuRow */}
     </Card>
   );
 }
 
-function MenuRow({ item, onClick }: { item: GeneratedMenuItem, onClick: () => void }) {
+function ExpandableMenuRow({ item, index, expanded, onToggle }: { item: GeneratedMenuItem, index: number, expanded: boolean, onToggle: () => void }) {
   const isCooldown = item.exercise.id === 'cooldown';
+  
   return (
-    <TableRow 
-      className={`${isCooldown ? 'bg-blue-50/80 font-medium' : ''} cursor-pointer hover:bg-muted/50 transition-colors print:cursor-default`}
-      onClick={onClick}
-    >
-      <TableCell className="font-mono">{item.time}</TableCell>
-      <TableCell className="text-xs text-muted-foreground">{item.exercise.element}</TableCell>
-      <TableCell className="text-xs hidden lg:table-cell print:table-cell">{item.exercise.category}</TableCell>
-      <TableCell className="font-medium text-base">
-        {item.exercise.name}
-        {isCooldown && (
-          <div className="text-xs font-normal text-muted-foreground mt-1 block print:hidden">
-            {item.exercise.points}
-          </div>
-        )}
-      </TableCell>
-      <TableCell className="text-sm text-muted-foreground hidden lg:table-cell print:table-cell">
-        {item.exercise.points}
-      </TableCell>
-    </TableRow>
+    <div className={`rounded-lg border ${isCooldown ? 'bg-blue-50/50 border-blue-100' : 'bg-card border-border'} overflow-hidden`}>
+      {/* Header Row (Always visible) */}
+      <div 
+        className="flex items-center p-3 cursor-pointer hover:bg-muted/30 transition-colors"
+        onClick={onToggle}
+      >
+         {/* Number/Time */}
+         <div className="flex flex-col items-center justify-center mr-3 min-w-[3rem]">
+           <span className="font-mono text-xs text-muted-foreground">{item.time}</span>
+           {!isCooldown && <span className="text-xs font-bold text-muted-foreground/50">#{index}</span>}
+         </div>
+
+         {/* Content */}
+         <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-0.5">
+               <h4 className="font-bold text-base truncate">{item.exercise.name}</h4>
+            </div>
+            {/* Sub Category Badge (Small) */}
+            <div className="flex gap-2 text-xs text-muted-foreground">
+               {item.exercise.category && (
+                 <span className="bg-muted px-1.5 rounded text-[10px]">{item.exercise.category}</span>
+               )}
+               {/* Show intensity stars if space allows or desired */}
+            </div>
+         </div>
+
+         {/* Expand Icon */}
+         <div className="ml-2 text-muted-foreground">
+            {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+         </div>
+      </div>
+
+      {/* Expanded Content */}
+      {expanded && (
+        <div className="px-4 pb-4 pt-0 text-sm animate-in slide-in-from-top-1 duration-200">
+           <div className="pt-2 border-t border-dashed space-y-2">
+             <div className="grid grid-cols-[auto_1fr] gap-2">
+               <span className="font-bold text-primary text-xs w-12 pt-0.5">ポイント</span>
+               <p className="text-foreground/90">{item.exercise.points || 'なし'}</p>
+             </div>
+             
+             {item.exercise.description && (
+               <div className="grid grid-cols-[auto_1fr] gap-2">
+                  <span className="font-bold text-muted-foreground text-xs w-12 pt-0.5">説明</span>
+                  <p className="text-muted-foreground">{item.exercise.description}</p>
+               </div>
+             )}
+
+             {item.exercise.method && (
+               <div className="mt-2 bg-muted/20 p-2 rounded text-xs">
+                 <span className="font-bold block mb-1">やり方</span>
+                 <p className="whitespace-pre-wrap leading-relaxed">{item.exercise.method}</p>
+               </div>
+             )}
+           </div>
+        </div>
+      )}
+    </div>
   );
 }
