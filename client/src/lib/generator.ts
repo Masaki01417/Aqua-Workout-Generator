@@ -1,20 +1,51 @@
 import { Exercise, GeneratedMenuItem, GenerationSettings, INITIAL_EXERCISES } from "./types";
 
-const TOTAL_TIME_SEC = 25 * 60; // 25 minutes
-const COOLDOWN_TIME_SEC = 5 * 60; // 5 minutes
-const ACTIVE_TIME_SEC = TOTAL_TIME_SEC - COOLDOWN_TIME_SEC; // 20 minutes
+// Fixed Items Definitions
+const PREP_TIME_SEC = 3 * 60; // 3 minutes
+const STRETCH_TIME_SEC = 5 * 60; // 5 minutes
 
-export const COOLDOWN_ITEM: GeneratedMenuItem = {
-  time: "5:00",
-  durationSec: COOLDOWN_TIME_SEC,
+// Total Time Calculation (Example: 30 mins total lesson?)
+// User didn't specify total lesson time, but previously it was 25 mins.
+// Now we have Prep(3) + Stretch(5) = 8 mins fixed.
+// Plus Warmup(1-2) + Main(N) + Cooldown(1-2).
+// Let's assume the previous logic of "Active Time" applies to the Main part? 
+// Or Warmup+Main+Cooldown share the "Active Time"?
+// The user prompt implies a structure change.
+// Let's assume a standard 30-45 min lesson context, or just calculate times based on slots.
+// Previously: Total 25, Cooldown 5, Active 20.
+// Let's set a default standard or calculate dynamically.
+// For now, let's keep the individual item durations reasonable (e.g. 2-3 mins).
+// Or stick to a total target. Let's assume TOTAL 30 mins for now if not specified.
+// Prep(3) + Stretch(5) = 8. Remaining 22 mins for Warmup/Main/Cool.
+
+const TARGET_TOTAL_MIN = 30;
+const ACTIVE_TIME_SEC = (TARGET_TOTAL_MIN - 3 - 5) * 60; // 22 minutes for exercises
+
+export const PREP_ITEM: GeneratedMenuItem = {
+  time: "3:00",
+  durationSec: PREP_TIME_SEC,
   exercise: {
-    id: "cooldown",
-    element: "クールダウン",
-    category: "整理体操",
-    name: "ストレッチ／整理体操（自由）",
-    points: "呼吸を整え、関節をゆっくり動かす",
+    id: "prep",
+    element: "準備運動",
+    category: "導入",
+    name: "挨拶・体調確認・軽くほぐす",
+    points: "体調チェック",
     intensity: 1,
-    description: "肩・股関節・体側・ふくらはぎ等を中心に実施"
+    description: "参加者の体調を確認し、軽く関節をほぐします。"
+  }
+};
+
+export const STRETCH_ITEM: GeneratedMenuItem = {
+  time: "5:00",
+  durationSec: STRETCH_TIME_SEC,
+  exercise: {
+    id: "stretch",
+    element: "ストレッチ",
+    category: "整理体操",
+    name: "整理体操（自由）",
+    points: "呼吸を整える",
+    intensity: 1,
+    description: "使った筋肉を中心に、ゆっくりとストレッチを行います。"
   }
 };
 
@@ -39,276 +70,196 @@ export function generateMenu(
     return newArray;
   };
 
-  // 1. Filter candidates based on settings (General Filter)
-  let allCandidates = exercises.filter(ex => 
-    settings.selectedElements.includes(ex.element) &&
-    ex.intensity <= settings.maxIntensity &&
-    ex.intensity >= 1
+  // --- 1. PREPARE POOLS ---
+  // Warm-up Pool: Basic Movement ("基本移動")
+  const warmUpElement = "基本移動";
+  const warmUpCandidates = exercises.filter(ex => ex.element === warmUpElement);
+
+  // Cool-down Pool: Cool-down ("クールダウン")
+  const coolDownElement = "クールダウン";
+  const coolDownCandidates = exercises.filter(ex => ex.element === coolDownElement || ex.category === "整理体操"); 
+  // Note: "整理体操" category might include old cooldowns, but user said "element=クールダウン" or "category=クールダウン".
+  // Let's filter strictly by element if possible, or fallback.
+  // In types.ts I added items with element="クールダウン".
+  const strictCoolDownCandidates = exercises.filter(ex => ex.element === coolDownElement);
+  // Use strict if available, otherwise fallback to category "整理体操" but exclude Stretch/Prep if they exist in DB as exercises (they shouldn't, they are fixed consts)
+
+  // Main Pool: EVERYTHING ELSE
+  // Exclude Basic Movement and Cool-down
+  const mainCandidates = exercises.filter(ex => 
+      ex.element !== warmUpElement && 
+      ex.element !== coolDownElement &&
+      settings.selectedElements.includes(ex.element) && // Only user-selected elements
+      ex.intensity <= settings.maxIntensity &&
+      ex.intensity >= 1
   );
 
-  // --- INTRO LOGIC (Fixed 2 Basic Movements) ---
-  const introElement = "基本移動";
-  const introMaxCount = 2;
-  let introItems: Exercise[] = [];
 
-  // Determine if we need to pick intro items
-  if (settings.selectedElements.includes(introElement)) {
-      const introCandidates = allCandidates.filter(ex => ex.element === introElement);
-      
-      // Shuffle and pick up to 2
-      introItems = shuffle(introCandidates).slice(0, introMaxCount);
-      
-      // Note: If introCandidates.length < 2, we just take what we have (0 or 1).
-      // User Requirement: "Even if insufficient, fill the rest with normal generation"
+  // --- 2. SELECT WARM-UP (1-2 items) ---
+  let warmUpSelection: Exercise[] = [];
+  if (warmUpCandidates.length > 0) {
+      // Pick 1-2 random
+      const count = Math.min(warmUpCandidates.length, 2); // Default to 2 if available
+      warmUpSelection = shuffle(warmUpCandidates).slice(0, count);
+  } else {
+      // Warning? For now just empty.
   }
 
-  // --- PREPARE FOR REMAINING SLOTS ---
-  // The rest of the menu MUST NOT contain "基本移動"
-  // So we exclude "基本移動" from candidates and from the settings used for calculation
-  const remainingCandidates = allCandidates.filter(ex => ex.element !== introElement);
+  // --- 3. SELECT COOL-DOWN (1-2 items) ---
+  let coolDownSelection: Exercise[] = [];
+  if (strictCoolDownCandidates.length > 0) {
+      const count = Math.min(strictCoolDownCandidates.length, 2); // Default to 2
+      coolDownSelection = shuffle(strictCoolDownCandidates).slice(0, count);
+  } else {
+      // Fallback or empty
+  }
+
+  // --- 4. SELECT MAIN (settings.totalCount items) ---
+  // We use the existing logic (Random/Balance/Template) for the MAIN PART ONLY.
+  // The 'settings.totalCount' applies to this part.
   
-  // Calculate how many more we need
-  const totalNeeded = settings.totalCount;
-  const currentCount = introItems.length;
-  const remainingNeeded = totalNeeded - currentCount;
+  let mainSelection: Exercise[] = [];
+  const mainTotalCount = settings.totalCount;
 
-  if (remainingNeeded <= 0) {
-      // If intro filled everything (unlikely unless totalCount is very small), just return
-      const finalSelection = introItems.slice(0, totalNeeded);
-       return buildResult(finalSelection, settings);
+  if (mainCandidates.length < mainTotalCount) {
+      return { 
+        success: false, 
+        items: [], 
+        error: `メインパートの候補が足りません。条件に合う種目は ${mainCandidates.length} 件ですが、${mainTotalCount} 件必要です。` 
+      };
   }
 
-  // Create a modified settings object for the strategy to use
-  // We remove '基本移動' from selectedElements so strategies don't try to pick it
-  const remainingSettings = {
+  // Use a modified settings object for the main logic
+  const mainSettings = {
       ...settings,
-      totalCount: remainingNeeded,
-      selectedElements: settings.selectedElements.filter(e => e !== introElement)
+      totalCount: mainTotalCount,
+      // Remove excluded elements from selectedElements to avoid confusion in logic
+      selectedElements: settings.selectedElements.filter(e => e !== warmUpElement && e !== coolDownElement)
   };
 
-  // Prepare the pool for strategies (already filtered by element/intensity)
-  // We shuffle them for random selection
-  let pool = shuffle(remainingCandidates);
-  let mainSelection: Exercise[] = [];
+  const shuffledMainCandidates = shuffle(mainCandidates);
   let error: string | undefined;
 
-  // --- STRATEGY EXECUTION ---
-
   if (settings.mode === 'random') {
-      // Just pick top N from shuffled pool
-      if (pool.length < remainingNeeded) {
-          return { success: false, items: [], error: `残り枠(${remainingNeeded}枠)を埋める候補が足りません。(候補: ${pool.length})` };
-      }
-      mainSelection = pool.slice(0, remainingNeeded);
-
+      mainSelection = shuffledMainCandidates.slice(0, mainTotalCount);
   } else if (settings.mode === 'balance') {
       const balanceSelection: Exercise[] = [];
       const usedIds = new Set<string>();
 
-      // Satisfy minimums for NON-Intro elements
       for (const [element, minCount] of Object.entries(settings.balanceRequirements)) {
-          // Skip if element is excluded (Intro) or not selected
-          if (!remainingSettings.selectedElements.includes(element) || minCount <= 0) continue;
-
-          const elementCandidates = pool.filter(ex => ex.element === element);
+          if (!mainSettings.selectedElements.includes(element) || minCount <= 0) continue;
           
+          const elementCandidates = shuffledMainCandidates.filter(ex => ex.element === element);
           if (elementCandidates.length < minCount) {
-             return { success: false, items: [], error: `要素「${element}」の候補不足です。必要数: ${minCount}, 候補数: ${elementCandidates.length}` };
+               return { success: false, items: [], error: `要素「${element}」の候補不足です。` };
           }
-          
           for(let i=0; i<minCount; i++) {
-            balanceSelection.push(elementCandidates[i]);
-            usedIds.add(elementCandidates[i].id);
+              balanceSelection.push(elementCandidates[i]);
+              usedIds.add(elementCandidates[i].id);
           }
       }
-
-      // Fill the rest of the 'remaining' slots
-      const filledSoFar = balanceSelection.length;
-      const slotsLeft = remainingNeeded - filledSoFar;
-
-      if (slotsLeft < 0) {
-           return { success: false, items: [], error: `最低数の合計(${filledSoFar})が残り枠(${remainingNeeded})を超えています。` };
-      }
-
-      const availableForFill = pool.filter(ex => !usedIds.has(ex.id));
       
-      if (availableForFill.length < slotsLeft) {
-          return { success: false, items: [], error: `残り枠を埋める候補が足りません。` };
-      }
-
-      // Combine balance picks + random fill
-      const randomFill = availableForFill.slice(0, slotsLeft);
-      // Shuffle the main part so types are mixed
-      mainSelection = shuffle([...balanceSelection, ...randomFill]);
+      const remaining = mainTotalCount - balanceSelection.length;
+      if (remaining < 0) return { success: false, items: [], error: "最低数の合計が設定数を超えています" };
+      
+      const available = shuffledMainCandidates.filter(ex => !usedIds.has(ex.id));
+      if (available.length < remaining) return { success: false, items: [], error: "残り枠の候補が不足しています" };
+      
+      mainSelection = shuffle([...balanceSelection, ...available.slice(0, remaining)]);
 
   } else if (settings.mode === 'template') {
-      const templateSelection: Exercise[] = [];
-      const usedIds = new Set<string>();
-      
-      // Filter template steps to exclude "基本移動" if strictly enforced?
-      // User says: "Template all same behavior" -> Intro is fixed at start. 
-      // What if template asks for "基本移動"?
-      // Rule 4 says: "In normal generation (remaining slots), exclude Basic Movement from candidates".
-      // This implies we should SKIP "Basic Movement" steps in the template for the remaining slots?
-      // OR, we assume the template steps provided by the user (or default) might need adjustment.
-      // If the template explicitly asks for "基本移動", and we already put 2 at the start...
-      // If we strictly follow "Basic Movement is ONLY 2 at start", then we should SKIP any template step that asks for "基本移動".
-      
-      const filteredTemplateSteps = settings.templateSteps.filter(step => step.element !== introElement);
-      
-      // We process the filtered steps
-      // Note: If template had 12 steps and we removed 2 "Walking" steps, we have 10 steps.
-      // We have remainingNeeded slots (e.g. 10).
-      // Ideally they match. If not, we fill or cut.
-      
-      for (const step of filteredTemplateSteps) {
-          if (!remainingSettings.selectedElements.includes(step.element)) {
-              // Skip or Error?
-              // "Included in Selected Elements" check
-              // If not selected, we can't pick it.
-               return { success: false, items: [], error: `テンプレ要素「${step.element}」は「使用する要素」に含まれていません。` };
-          }
-          
-          const candidate = pool.find(ex => ex.element === step.element && !usedIds.has(ex.id));
-          if (!candidate) {
-               return { success: false, items: [], error: `テンプレ要素「${step.element}」の候補が見つからないか、使い切りました。` };
-          }
-          templateSelection.push(candidate);
-          usedIds.add(candidate.id);
-          
-          // Stop if we filled remainingNeeded (though template usually matches total)
-          if (templateSelection.length >= remainingNeeded) break;
-      }
-      
-      // Fill remaining if needed
-      const currentTemplateCount = templateSelection.length;
-      const finalSlotsNeeded = remainingNeeded - currentTemplateCount;
-      
-      if (finalSlotsNeeded > 0) {
-          const availableForFill = pool.filter(ex => !usedIds.has(ex.id));
-           if (availableForFill.length < finalSlotsNeeded) {
-              return { success: false, items: [], error: `テンプレ後の残り枠を埋める候補が足りません。` };
-          }
-          mainSelection = [...templateSelection, ...availableForFill.slice(0, finalSlotsNeeded)];
-      } else {
-          mainSelection = templateSelection.slice(0, remainingNeeded);
-      }
+      // Simple template logic
+       const templateSelection: Exercise[] = [];
+       const usedIds = new Set<string>();
+       
+       for(const step of settings.templateSteps) {
+           // Skip if step asks for excluded elements (Warmup/Cooldown)
+           if (step.element === warmUpElement || step.element === coolDownElement) continue;
+
+           const candidate = shuffledMainCandidates.find(ex => ex.element === step.element && !usedIds.has(ex.id));
+           if (candidate) {
+               templateSelection.push(candidate);
+               usedIds.add(candidate.id);
+           }
+           if (templateSelection.length >= mainTotalCount) break;
+       }
+       
+       const remaining = mainTotalCount - templateSelection.length;
+       if (remaining > 0) {
+           const available = shuffledMainCandidates.filter(ex => !usedIds.has(ex.id));
+           mainSelection = [...templateSelection, ...available.slice(0, remaining)];
+       } else {
+           mainSelection = templateSelection.slice(0, mainTotalCount);
+       }
   }
 
-  // --- FINALIZE ---
-  let finalExercises = [...introItems, ...mainSelection];
-
-  // --- CONFIGURATION SORTING ---
-  // Apply sorting based on configuration mode
-  // Important: Intro items (Basic Movement) must stay at the top.
-  // The 'introItems' array contains them. 'mainSelection' contains the rest.
-  // We sort 'mainSelection' according to the rules, then append to 'introItems'.
-  
+  // --- 5. SORT MAIN SELECTION (Configuration Mode) ---
   if (settings.configurationMode === 'mountain') {
-      // Mountain Order:
-      // 1) Basic Movement (Intro) - handled by introItems
-      // 2) Muscle (Upper/Lower/Resistance/Mitt/Dumbbell/Noodle?) -> Let's group Muscle types
-      // 3) Aerobic (Peak) - Aerobic/Resistance(Speed)
-      // 4) Core
-      // 5) Balance / Brain / Combination
-      // 6) Breathing / Fingers / Etc.
-      
-      // Define priority map (Lower number = Earlier)
       const mountainPriority: Record<string, number> = {
-          "基本移動": 0, // Should not be in mainSelection, but just in case
-          "上半身（筋刺激）": 10,
-          "下半身（筋刺激）": 11,
-          "水中ダンベル": 12,
-          "ミット": 13,
-          "定位置トレーニング": 14, // Assuming Muscle/Core mix, put early
-          
-          "有酸素": 20, // Peak
-          "抵抗操作": 21, // Often high intensity
-          
+          "基本移動": 0, // Should not be here
+          "上半身（筋刺激）": 10, "下半身（筋刺激）": 11, "水中ダンベル": 12, "ミット": 13, "定位置トレーニング": 14,
+          "有酸素": 20, "抵抗操作": 21,
           "体幹": 30,
-          
-          "バランス": 40,
-          "ヌードル": 41,
-          "脳トレ": 42,
-          "コンビネーション": 43,
-          "指・神経刺激": 44,
-          
-          "呼吸系": 50,
-          "整理体操": 99
+          "バランス": 40, "ヌードル": 41, "脳トレ": 42, "コンビネーション": 43, "指・神経刺激": 44,
+          "呼吸系": 50, "整理体操": 99
       };
-      
-      mainSelection.sort((a, b) => {
-          const pA = mountainPriority[a.element] ?? 45; // Default to 'Others' before breathing
-          const pB = mountainPriority[b.element] ?? 45;
-          return pA - pB;
-      });
-      
+      mainSelection.sort((a, b) => (mountainPriority[a.element] ?? 45) - (mountainPriority[b.element] ?? 45));
   } else {
-      // Standard (王道) Order (Default):
-      // 1) Basic Movement (Intro)
-      // 2) Upper Body
-      // 3) Lower Body
-      // 4) Core
-      // 5) Aerobic
-      // 6) Balance
-      // 7) Brain
-      // 8) Breathing
-      
+      // Standard
       const standardPriority: Record<string, number> = {
           "基本移動": 0,
-          "上半身（筋刺激）": 10,
-          "水中ダンベル": 11,
-          "ミット": 12,
-          
+          "上半身（筋刺激）": 10, "水中ダンベル": 11, "ミット": 12,
           "下半身（筋刺激）": 20,
-          
-          "体幹": 30,
-          "定位置トレーニング": 31,
-          
-          "有酸素": 40,
-          "抵抗操作": 41,
-          
-          "バランス": 50,
-          "ヌードル": 51,
-          
-          "脳トレ": 60,
-          "コンビネーション": 61,
-          "指・神経刺激": 62,
-          
-          "呼吸系": 70,
-          "整理体操": 99
+          "体幹": 30, "定位置トレーニング": 31,
+          "有酸素": 40, "抵抗操作": 41,
+          "バランス": 50, "ヌードル": 51,
+          "脳トレ": 60, "コンビネーション": 61, "指・神経刺激": 62,
+          "呼吸系": 70, "整理体操": 99
       };
-
-      mainSelection.sort((a, b) => {
-          const pA = standardPriority[a.element] ?? 65; // Default to 'Others' before breathing
-          const pB = standardPriority[b.element] ?? 65;
-          return pA - pB;
-      });
+      mainSelection.sort((a, b) => (standardPriority[a.element] ?? 65) - (standardPriority[b.element] ?? 65));
   }
 
-  // Re-combine
-  finalExercises = [...introItems, ...mainSelection];
 
-  return buildResult(finalExercises, settings);
-}
+  // --- 6. ASSEMBLE & CALCULATE TIMES ---
+  // Structure: Prep -> WarmUp -> Main -> CoolDown -> Stretch
+  const finalSequence: GeneratedMenuItem[] = [];
+  
+  // 1) Prep
+  finalSequence.push(PREP_ITEM);
 
-function buildResult(selectedExercises: Exercise[], settings: GenerationSettings): { success: boolean; items: GeneratedMenuItem[]; error?: string } {
-  // Calculate durations
-  const baseDuration = Math.floor(ACTIVE_TIME_SEC / settings.totalCount);
-  const remainder = ACTIVE_TIME_SEC % settings.totalCount;
+  // Calculate durations for generated items
+  // Total Active Time is shared? Or fixed per item?
+  // Let's assume a rough standard duration per item to fit the target time.
+  // Or distribute ACTIVE_TIME_SEC across (WarmUp + Main + CoolDown) count.
+  const totalGeneratedCount = warmUpSelection.length + mainSelection.length + coolDownSelection.length;
+  const baseDuration = Math.floor(ACTIVE_TIME_SEC / Math.max(1, totalGeneratedCount));
+  const remainder = ACTIVE_TIME_SEC % Math.max(1, totalGeneratedCount);
 
-  const resultItems: GeneratedMenuItem[] = selectedExercises.map((ex, index) => {
-    const extra = index < remainder ? 1 : 0;
-    const duration = baseDuration + extra;
-    return {
-      time: formatTime(duration),
-      exercise: ex,
-      durationSec: duration
-    };
-  });
+  let currentIndex = 0;
+  
+  const createItem = (ex: Exercise): GeneratedMenuItem => {
+      const extra = currentIndex < remainder ? 1 : 0;
+      const dur = baseDuration + extra;
+      currentIndex++;
+      return {
+          time: formatTime(dur),
+          exercise: ex,
+          durationSec: dur
+      };
+  };
 
-  // Append Cooldown
-  resultItems.push(COOLDOWN_ITEM);
+  // 2) WarmUp
+  warmUpSelection.forEach(ex => finalSequence.push(createItem(ex)));
+  
+  // 3) Main
+  mainSelection.forEach(ex => finalSequence.push(createItem(ex)));
+  
+  // 4) CoolDown
+  coolDownSelection.forEach(ex => finalSequence.push(createItem(ex)));
+  
+  // 5) Stretch
+  finalSequence.push(STRETCH_ITEM);
 
-  return { success: true, items: resultItems };
+
+  return { success: true, items: finalSequence };
 }

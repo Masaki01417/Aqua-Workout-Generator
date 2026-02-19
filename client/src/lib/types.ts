@@ -129,6 +129,11 @@ export const INITIAL_EXERCISES: Exercise[] = [
   { id: 'res-1', element: '呼吸系', category: '呼吸', name: 'ブレスコントロール', points: '長く吐く', intensity: 1, description: '水面付近で「ブクブク」と息を吐き、「パッ」と吸うリズム練習。' },
   { id: 'res-2', element: '呼吸系', category: '循環', name: '深呼吸＆ストレッチ', points: '胸を広げる', intensity: 1, description: '立ち止まって大きく深呼吸し、酸素を取り込みます。' },
 
+  // --- クールダウン (Cool Down) ---
+  { id: 'cd-1', element: 'クールダウン', category: '整理体操', name: '全身リラックス', points: '力を抜く', intensity: 1, description: '水の浮力を感じながら全身の力を抜き、リラックスします。' },
+  { id: 'cd-2', element: 'クールダウン', category: '整理体操', name: 'ふくらはぎストレッチ', points: '踵を押し出す', intensity: 1, description: '壁に手をつき、片足を後ろに引いてふくらはぎを伸ばします。' },
+  { id: 'cd-3', element: 'クールダウン', category: '整理体操', name: '肩甲骨ストレッチ', points: '背中を広げる', intensity: 1, description: '体の前で手を組み、背中を丸めて肩甲骨周りを伸ばします。' },
+
   // --- 抵抗操作 (Resistance) ---
   { id: 'resis-1', element: '抵抗操作', category: '手のひら', name: 'パドルウォーク', points: '手のひらで押す', intensity: 3, description: '手のひらを進行方向に向け、水の抵抗を最大にして歩きます。' },
   { id: 'resis-2', element: '有酸素', category: 'スピード', name: 'ダッシュ＆ストップ', points: '急激に動く', intensity: 5, description: '数歩ダッシュして急停止し、水の慣性抵抗を感じます。' },
